@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Synora AI - Adaptive Student OS</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            dark: '#082f20', // Custom Sidebar Green
+                            bg: '#fbfbf9', // Main Background
+                            accent: '#1f8555', // Primary Accent Green
+                            light: '#eef6f1', // Light Green highlight
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Smart Timeline CSS */
+        .timeline-line::before {
+            content: ''; position: absolute; top: 24px; bottom: -24px; left: 27px;
+            width: 2px; background-color: #e2e8f0; z-index: 0;
+        }
+        .timeline-line:last-child::before { display: none; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+        /* Modal Animation */
+        .modal-enter { animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-brand-bg font-sans text-gray-800 h-screen overflow-hidden flex">
+
+    <!-- 1. SIDEBAR NAVIGATION -->
+    <aside class="w-[260px] bg-brand-dark flex flex-col h-full shrink-0 shadow-xl z-20 relative transition-all">
+        <div class="p-8 flex items-center gap-3">
+            <i class="fa-solid fa-infinity text-teal-400 text-3xl"></i>
+            <span class="text-white text-2xl font-bold tracking-wide">SYNORA<sup class="text-[10px] text-gray-400 ml-1">AI</sup></span>
+        </div>
+
+        <nav class="flex-1 px-4 space-y-2 mt-2" id="nav-menu">
+            <button onclick="switchTab('today')" id="btn-today" class="nav-btn w-full flex items-center gap-4 bg-white/10 text-white px-5 py-3.5 rounded-xl font-medium transition">
+                <i class="fa-solid fa-house w-5 text-lg"></i> Dashboard
+            </button>
+            <button onclick="switchTab('calendar')" id="btn-calendar" class="nav-btn w-full flex items-center gap-4 text-gray-400 hover:text-white hover:bg-white/5 px-5 py-3.5 rounded-xl transition font-medium">
+                <i class="fa-regular fa-calendar-days w-5 text-lg"></i> Calendar
+            </button>
+            <button onclick="switchTab('tasks')" id="btn-tasks" class="nav-btn w-full flex items-center gap-4 text-gray-400 hover:text-white hover:bg-white/5 px-5 py-3.5 rounded-xl transition font-medium">
+                <i class="fa-solid fa-list-check w-5 text-lg"></i> Tasks
+            </button>
+            <button onclick="switchTab('settings')" id="btn-settings" class="nav-btn w-full flex items-center gap-4 text-gray-400 hover:text-white hover:bg-white/5 px-5 py-3.5 rounded-xl transition font-medium">
+                <i class="fa-solid fa-gear w-5 text-lg"></i> Settings
+            </button>
+        </nav>
+
+        <div class="p-6 border-t border-white/10 mt-auto">
+            <div class="flex items-center gap-3">
+                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Aryan&style=circle" class="w-10 h-10 rounded-full bg-white/20" alt="Profile">
+                <div>
+                    <h4 class="text-white text-sm font-semibold">Aryan</h4>
+                    <p class="text-brand-accent text-xs font-bold">Level 12 Scholar</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 2. MAIN CONTENT AREA -->
+    <main class="flex-1 h-full overflow-y-auto relative bg-brand-bg">
+        
+        <!-- Smart Header -->
+        <header class="px-10 pt-8 pb-6 flex justify-between items-center sticky top-0 bg-brand-bg/95 backdrop-blur z-10 border-b border-gray-100">
+            <div>
+                <h1 id="page-title" class="text-3xl font-bold text-gray-900 tracking-tight">Dashboard</h1>
+                <p id="page-subtitle" class="text-gray-500 text-sm mt-1">Plan → Detect → Prioritize → Adapt.</p>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="showAlert()" class="bg-white border border-gray-200 text-gray-600 px-4 py-2 rounded-lg shadow-sm hover:bg-gray-50 font-medium relative">
+                    <i class="fa-regular fa-bell"></i>
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
+                </button>
+                <button onclick="quitApp()" class="bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 px-4 py-2 rounded-lg shadow-sm font-semibold transition flex items-center gap-2">
+                    <i class="fa-solid fa-power-off"></i> Exit
+                </button>
+            </div>
+        </header>
+
+        <!-- ============================================== -->
+        <!-- VIEW: DASHBOARD (Smart Timeline & Adaptation)  -->
+        <!-- ============================================== -->
+        <div id="view-today" class="view-section px-10 pb-10 max-w-6xl mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Left Column: The Timeline -->
+            <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-gray-100 p-6 relative">
+                <div class="flex justify-between items-center mb-8 border-b border-gray-100 pb-4">
+                    <h3 class="font-bold text-xl text-gray-800"><i class="fa-solid fa-route text-brand-accent mr-2"></i> Adaptive Timeline</h3>
+                    <span class="bg-brand-light text-brand-accent px-3 py-1 rounded-full text-xs font-bold border border-green-200" id="timelineMode">Syncing...</span>
+                </div>
+                
+                <div id="timelineContainer" class="space-y-6 relative ml-4 pb-4">
+                    <!-- Task 1 (Done) -->
+                    <div class="relative timeline-line flex gap-6 items-start">
+                        <div class="w-4 h-4 rounded-full bg-brand-accent border-4 border-white shadow mt-1 relative z-10"></div>
+                        <div class="flex-1 bg-gray-50 p-4 rounded-xl border border-gray-100 flex justify-between items-center opacity-60">
+                            <div>
+                                <h4 class="font-bold text-gray-500 line-through">Physics: Mechanics Revision</h4>
+                                <p class="text-xs text-gray-400 mt-1"><i class="fa-regular fa-clock"></i> 09:00 AM - 11:00 AM</p>
+                            </div>
+                            <span class="text-[10px] font-bold px-2 py-1 rounded text-red-600 bg-red-100 mb-2 block w-max">High Priority</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Task 2 (Active) -->
+                    <div class="relative timeline-line flex gap-6 items-start" id="activeTask">
+                        <div class="w-4 h-4 rounded-full bg-orange-500 border-4 border-white shadow mt-1 relative z-10 animate-pulse"></div>
+                        <div class="flex-1 bg-orange-50 p-4 rounded-xl border border-orange-200 shadow-sm flex flex-col justify-between">
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <h4 class="font-bold text-gray-900">Maths: Integration Practice</h4>
+                                    <p class="text-xs text-orange-600 font-bold mt-1"><i class="fa-regular fa-clock"></i> 11:30 AM - 01:00 PM</p>
+                                </div>
+                                <span class="text-[10px] font-bold px-2 py-1 rounded text-red-600 bg-red-100">High Priority</span>
+                            </div>
+                            <button class="bg-orange-500 hover:bg-orange-600 text-white w-max px-4 py-1.5 rounded-lg text-sm font-bold shadow transition mt-2">Mark Done</button>
+                        </div>
+                    </div>
+
+                    <!-- Task 3 (Pending/Sacrificial) -->
+                    <div class="relative timeline-line flex gap-6 items-start" id="funTask">
+                        <div class="w-4 h-4 rounded-full bg-gray-300 border-4 border-white shadow mt-1 relative z-10"></div>
+                        <div class="flex-1 bg-white p-4 rounded-xl border border-gray-200 flex justify-between items-center transition-all duration-500">
+                            <div>
+                                <h4 class="font-bold text-gray-800" id="funTaskTitle">Netflix & Rest</h4>
+                                <p class="text-xs text-gray-500 mt-1" id="funTaskTime"><i class="fa-regular fa-clock"></i> 01:00 PM - 02:00 PM</p>
+                            </div>
+                            <span class="text-[10px] font-bold px-2 py-1 rounded text-green-600 bg-green-100">Low Priority</span>
+                        </div>
+                    </div>
+
+                    <!-- Task 4 (Heavy Task) -->
+                    <div class="relative timeline-line flex gap-6 items-start" id="heavyTask">
+                        <div class="w-4 h-4 rounded-full bg-gray-300 border-4 border-white shadow mt-1 relative z-10"></div>
+                        <div class="flex-1 bg-white p-4 rounded-xl border border-gray-200 flex justify-between items-center transition-all duration-500">
+                            <div>
+                                <h4 class="font-bold text-gray-800" id="heavyTaskTitle">Chemistry: Mock Test</h4>
+                                <p class="text-xs text-gray-500 mt-1" id="heavyTaskTime"><i class="fa-regular fa-clock"></i> 03:00 PM - 05:00 PM</p>
+                            </div>
+                            <span class="text-[10px] font-bold px-2 py-1 rounded text-yellow-600 bg-yellow-100">Medium Priority</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add Task Quick Bar -->
+                <div class="mt-4 pt-4 border-t border-gray-100 flex gap-2">
+                    <input type="text" id="newTaskInput" placeholder="Add a quick task..." class="flex-1 bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-brand-accent">
+                    <select id="newTaskPriority" class="bg-gray-50 border border-gray-200 rounded-lg px-2 py-2 text-sm text-gray-600 outline-none">
+                        <option value="High">High</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Low">Low</option>
+                    </select>
+                    <button onclick="addNewTask()" class="bg-brand-dark hover:bg-brand-accent text-white px-4 py-2 rounded-lg text-sm font-bold transition"><i class="fa-solid fa-plus"></i></button>
+                </div>
+            </div>
+
+            <!-- Right Column: The AI Adaptation Engine -->
+            <div class="lg:col-span-5 flex flex-col gap-6">
+                <div class="bg-gradient-to-br from-brand-dark to-brand-accent rounded-2xl p-6 text-white shadow-lg">
+                    <h3 class="font-bold text-xl mb-1"><i class="fa-solid fa-microchip text-teal-300"></i> AI Adaptation Engine</h3>
+                    <p class="text-xs text-white/70 mb-6 font-medium">Priority × Energy × Deadlines → Smarter Decision</p>
+
+                    <div class="bg-white/10 rounded-xl p-4 mb-4 border border-white/20 backdrop-blur-sm">
+                        <p class="text-xs font-bold uppercase tracking-wider mb-3 text-teal-100">1. Detect Delay</p>
+                        <div class="flex gap-2">
+                            <button onclick="setDelay(0, this)" class="delay-btn flex-1 bg-white/20 border border-transparent py-2 rounded-lg text-sm font-bold hover:bg-white/30 transition">On Time</button>
+                            <button onclick="setDelay(30, this)" class="delay-btn flex-1 bg-white/10 border border-transparent py-2 rounded-lg text-sm font-bold hover:bg-white/30 transition">30m Late</button>
+                            <button onclick="setDelay(60, this)" class="delay-btn flex-1 bg-white/10 border border-transparent py-2 rounded-lg text-sm font-bold hover:bg-white/30 transition">1h+ Late</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white/10 rounded-xl p-4 mb-6 border border-white/20 backdrop-blur-sm">
+                        <p class="text-xs font-bold uppercase tracking-wider mb-3 text-teal-100">2. Current Energy</p>
+                        <div class="flex gap-2">
+                            <button onclick="setEnergy('High', this)" class="energy-btn flex-1 bg-white/20 border border-transparent py-2 rounded-lg text-sm font-bold hover:bg-white/30 transition">High ⚡</button>
+                            <button onclick="setEnergy('Low', this)" class="energy-btn flex-1 bg-white/10 border border-transparent py-2 rounded-lg text-sm font-bold hover:bg-white/30 transition">Low 🥱</button>
+                        </div>
+                    </div>
+
+                    <button onclick="runAdaptation()" id="adaptEngineBtn" class="w-full bg-white text-brand-dark hover:bg-gray-100 font-black py-3 rounded-xl shadow-lg transition flex justify-center items-center gap-2">
+                        <i class="fa-solid fa-rotate text-brand-accent"></i> Re-Calculate Day
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- VIEW: CALENDAR (Fire Streaks)                  -->
+        <!-- ============================================== -->
+        <div id="view-calendar" class="view-section hidden px-10 pb-10 mt-6">
+            <p class="text-gray-500 mb-6 text-center max-w-3xl mx-auto">Build momentum with daily streaks. Small wins, every day, add up to serious results.</p>
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 max-w-3xl mx-auto">
+                <div class="text-center mb-8">
+                    <i class="fa-solid fa-fire-flame-curved text-orange-500 text-5xl mb-2 filter drop-shadow-md"></i>
+                    <h2 class="text-3xl font-black text-gray-800">14 Day Streak!</h2>
+                </div>
+
+                <div class="grid grid-cols-7 gap-4 text-center">
+                    <div class="text-xs font-bold text-gray-400">MON</div><div class="text-xs font-bold text-gray-400">TUE</div><div class="text-xs font-bold text-gray-400">WED</div><div class="text-xs font-bold text-gray-400">THU</div><div class="text-xs font-bold text-gray-400">FRI</div><div class="text-xs font-bold text-gray-400">SAT</div><div class="text-xs font-bold text-gray-400">SUN</div>
+                    
+                    <!-- Week 1 -->
+                    <div class="p-3 bg-orange-50 rounded-xl border border-orange-200 relative"><span class="text-gray-600 font-bold">1</span> <i class="fa-solid fa-fire text-orange-500 absolute bottom-1 right-1 text-xs"></i></div>
+                    <div class="p-3 bg-orange-50 rounded-xl border border-orange-200 relative"><span class="text-gray-600 font-bold">2</span> <i class="fa-solid fa-fire text-orange-500 absolute bottom-1 right-1 text-xs"></i></div>
+                    <div class="p-3 bg-orange-50 rounded-xl border border-orange-200 relative"><span class="text-gray-600 font-bold">3</span> <i class="fa-solid fa-fire text-orange-500 absolute bottom-1 right-1 text-xs"></i></div>
+                    <div class="p-3 bg-orange-50 rounded-xl border border-orange-200 relative"><span class="text-gray-600 font-bold">4</span> <i class="fa-solid fa-fire text-orange-500 absolute bottom-1 right-1 text-xs"></i></div>
+                    <div class="p-3 bg-orange-50 rounded-xl border border-orange-200 relative"><span class="text-gray-600 font-bold">5</span> <i class="fa-solid fa-fire text-orange-500 absolute bottom-1 right-1 text-xs"></i></div>
+                    <div class="p-3 bg-white rounded-xl border border-gray-100 text-gray-400">6</div>
+                    <div class="p-3 bg-white rounded-xl border border-gray-100 text-gray-400">7</div>
+                    
+                    <!-- Week 2 -->
+                    <div class="p-3 bg-orange-50 rounded-xl border border-orange-200 relative"><span class="text-gray-800 font-bold">8</span> <i class="fa-solid fa-fire text-orange-500 absolute bottom-1 right-1 text-xs"></i></div>
+                    <div class="p-3 bg-orange-50 rounded-xl border border-orange-200 relative"><span class="text-gray-800 font-bold">9</span> <i class="fa-solid fa-fire text-orange-500 absolute bottom-1 right-1 text-xs"></i></div>
+                    <div class="p-3 bg-brand-dark text-white rounded-xl border border-brand-dark relative shadow-lg transform scale-110"><span class="font-bold">10</span></div> 
+                    <div class="p-3 bg-white rounded-xl border border-gray-100 text-gray-400">11</div>
+                    <div class="p-3 bg-white rounded-xl border border-gray-100 text-gray-400">12</div>
+                    <div class="p-3 bg-white rounded-xl border border-gray-100 text-gray-400">13</div>
+                    <div class="p-3 bg-white rounded-xl border border-gray-100 text-gray-400">14</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- VIEW: TASKS (Subject Checklist & AI Quizzes)   -->
+        <!-- ============================================== -->
+        <div id="view-tasks" class="view-section hidden px-10 pb-10 mt-6">
+            <p class="text-gray-500 mb-6">Break each subject into topics and tick them off. Watch your progress grow.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Physics Checklist -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-xl text-blue-600"><i class="fa-solid fa-atom mr-2"></i> Physics</h3>
+                        <span class="text-sm font-bold text-gray-500">2/4 Done</span>
+                    </div>
+                    <div class="w-full bg-gray-100 rounded-full h-2 mb-6"><div class="bg-blue-500 h-2 rounded-full" style="width: 50%"></div></div>
+                    <div class="space-y-3">
+                        <label class="flex items-center gap-3 text-gray-400 line-through"><input type="checkbox" checked disabled class="w-4 h-4 accent-blue-500"> Kinematics</label>
+                        <label class="flex items-center gap-3 text-gray-400 line-through"><input type="checkbox" checked disabled class="w-4 h-4 accent-blue-500"> Thermodynamics</label>
+                        <label class="flex items-center gap-3 font-semibold text-gray-800 cursor-pointer hover:bg-gray-50 p-1 rounded transition" onclick="openQuizModal('Simple Harmonic Motion', this)">
+                            <input type="checkbox" class="w-4 h-4 accent-blue-500 pointer-events-none"> Simple Harmonic Motion
+                        </label>
+                        <label class="flex items-center gap-3 font-semibold text-gray-800 cursor-pointer hover:bg-gray-50 p-1 rounded transition" onclick="openQuizModal('Gravitational Potential', this)">
+                            <input type="checkbox" class="w-4 h-4 accent-blue-500 pointer-events-none"> Gravitational Potential
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Maths Checklist -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-xl text-red-600"><i class="fa-solid fa-calculator mr-2"></i> Mathematics</h3>
+                        <span class="text-sm font-bold text-gray-500">1/3 Done</span>
+                    </div>
+                    <div class="w-full bg-gray-100 rounded-full h-2 mb-6"><div class="bg-red-500 h-2 rounded-full" style="width: 33%"></div></div>
+                    <div class="space-y-3">
+                        <label class="flex items-center gap-3 text-gray-400 line-through"><input type="checkbox" checked disabled class="w-4 h-4 accent-red-500"> Matrices</label>
+                        <label class="flex items-center gap-3 font-semibold text-gray-800 cursor-pointer hover:bg-gray-50 p-1 rounded transition" onclick="openQuizModal('Probability Distributions', this)">
+                            <input type="checkbox" class="w-4 h-4 accent-red-500 pointer-events-none"> Probability Distributions
+                        </label>
+                        <label class="flex items-center gap-3 font-semibold text-gray-800 cursor-pointer hover:bg-gray-50 p-1 rounded transition" onclick="openQuizModal('Integration', this)">
+                            <input type="checkbox" class="w-4 h-4 accent-red-500 pointer-events-none"> Integration
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- VIEW: SETTINGS                                 -->
+        <!-- ============================================== -->
+        <div id="view-settings" class="view-section hidden px-10 pb-10 mt-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 max-w-3xl">
+                <h3 class="font-bold text-xl text-gray-800 mb-6 border-b pb-4"><i class="fa-solid fa-gear mr-2 text-gray-400"></i> Workspace Configuration</h3>
+                <div class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h4 class="font-bold text-gray-800">AI Adaptation Strictness</h4>
+                            <p class="text-xs text-gray-500 mt-1">How aggressively should AI sacrifice fun tasks?</p>
+                        </div>
+                        <select class="bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 text-sm outline-none text-gray-700">
+                            <option>Balanced</option>
+                            <option>Strict (Exam Mode)</option>
+                            <option>Lenient</option>
+                        </select>
+                    </div>
+                    <div class="flex justify-between items-center pt-4 border-t border-gray-50">
+                        <div>
+                            <h4 class="font-bold text-gray-800">Smart Notifications</h4>
+                            <p class="text-xs text-gray-500 mt-1">Enable audio alerts for upcoming high-priority tasks</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" checked class="sr-only peer">
+                            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-accent"></div>
+                        </label>
+                    </div>
+                    <div class="flex justify-between items-center pt-4 border-t border-gray-50">
+                        <div>
+                            <h4 class="font-bold text-gray-800">Theme Preference</h4>
+                            <p class="text-xs text-gray-500 mt-1">Select the interface color mode</p>
+                        </div>
+                        <select class="bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 text-sm outline-none text-gray-700">
+                            <option>Studygram (Sage Green)</option>
+                            <option>Focus Mode (Dark)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ============================================== -->
+    <!-- AI MOCK TEST MODAL (Hidden by default)         -->
+    <!-- ============================================== -->
+    <div id="aiQuizModal" class="fixed inset-0 bg-gray-900/40 backdrop-blur-sm z-50 hidden flex justify-center items-center">
+        <div class="bg-white rounded-2xl p-8 max-w-lg w-full shadow-2xl modal-enter border-t-4 border-brand-accent relative">
+            <button onclick="closeQuizModal()" class="absolute top-4 right-5 text-gray-400 hover:text-gray-800"><i class="fa-solid fa-xmark text-xl"></i></button>
+            
+            <div class="flex items-center gap-3 mb-6 border-b border-gray-100 pb-4">
+                <div class="w-10 h-10 rounded-full bg-brand-light flex items-center justify-center text-brand-accent text-xl">
+                    <i class="fa-solid fa-brain"></i>
+                </div>
+                <div>
+                    <h2 class="text-lg font-bold text-gray-800">AI Instant Mock Test</h2>
+                    <p class="text-xs text-brand-accent font-bold uppercase tracking-wide" id="quizTopicName">Topic</p>
+                </div>
+            </div>
+
+            <p class="text-gray-800 font-semibold mb-6 text-sm" id="quizQuestionText">Loading dynamic question based on your syllabus completion...</p>
+
+            <div class="space-y-3" id="quizOptionsContainer">
+                <!-- Buttons injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- JAVASCRIPT LOGIC                               -->
+    <!-- ============================================== -->
+    <script>
+        // 1. Sidebar Tab Switching
+        const pageTitles = {
+            'today': { title: "Dashboard", subtitle: "Plan → Detect → Prioritize → Adapt." },
+            'calendar': { title: "Calendar & Streaks", subtitle: "Build momentum with daily streaks." },
+            'tasks': { title: "Syllabus Tasks", subtitle: "Tick topics off to trigger AI Mock Tests." },
+            'settings': { title: "Settings", subtitle: "Customize your adaptive workspace." }
+        };
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.view-section').forEach(view => view.classList.add('hidden'));
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-white/10', 'text-white');
+                btn.classList.add('text-gray-400');
+            });
+            document.getElementById('view-' + tabId).classList.remove('hidden');
+            const activeBtn = document.getElementById('btn-' + tabId);
+            activeBtn.classList.remove('text-gray-400');
+            activeBtn.classList.add('bg-white/10', 'text-white');
+            document.getElementById('page-title').innerText = pageTitles[tabId].title;
+            document.getElementById('page-subtitle').innerText = pageTitles[tabId].subtitle;
+        }
+
+        // 2. The Adaptation Engine (Priority x Energy x Deadlines)
+        let currentDelay = 0;
+        let currentEnergy = 'High';
+
+        function setDelay(mins, btn) {
+            currentDelay = mins;
+            document.querySelectorAll('.delay-btn').forEach(b => b.classList.replace('bg-white/30', 'bg-white/10'));
+            btn.classList.replace('bg-white/10', 'bg-white/30');
+        }
+
+        function setEnergy(level, btn) {
+            currentEnergy = level;
+            document.querySelectorAll('.energy-btn').forEach(b => b.classList.replace('bg-white/30', 'bg-white/10'));
+            btn.classList.replace('bg-white/10', 'bg-white/30');
+        }
+
+        function runAdaptation() {
+            const btn = document.getElementById('adaptEngineBtn');
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-brand-accent"></i> Processing AI Formula...`;
+            document.getElementById('timelineMode').innerText = "AI Analyzing...";
+
+            setTimeout(() => {
+                btn.innerHTML = `<i class="fa-solid fa-check text-brand-accent"></i> Day Adapted Successfully!`;
+                
+                const funTask = document.getElementById('funTask');
+                const heavyTask = document.getElementById('heavyTask');
+                
+                // Logic: Priority x Energy -> Smarter Decision
+                if (currentDelay >= 30) {
+                    funTask.innerHTML = `
+                    <div class="w-4 h-4 rounded-full bg-red-400 border-4 border-white shadow mt-1 relative z-10"></div>
+                    <div class="flex-1 bg-red-50 p-4 rounded-xl border border-red-200 flex justify-between items-center opacity-70">
+                        <div>
+                            <h4 class="font-bold text-red-500 line-through">Netflix & Rest</h4>
+                            <p class="text-xs text-red-400 font-bold mt-1">Sacrificed by AI (Time constraint)</p>
+                        </div>
+                    </div>`;
+                }
+
+                if (currentEnergy === 'Low') {
+                    heavyTask.innerHTML = `
+                    <div class="w-4 h-4 rounded-full bg-gray-200 border-4 border-white shadow mt-1 relative z-10"></div>
+                    <div class="flex-1 bg-gray-50 p-4 rounded-xl border border-gray-200 flex justify-between items-center opacity-70">
+                        <div>
+                            <h4 class="font-bold text-gray-500 line-through">Chemistry: Mock Test</h4>
+                            <p class="text-xs text-gray-400 font-bold mt-1">Deferred to Tomorrow (Low Energy Detected)</p>
+                        </div>
+                        <span class="text-[10px] font-bold px-2 py-1 rounded text-gray-500 bg-gray-200">Moved</span>
+                    </div>`;
+                    document.getElementById('timelineMode').innerText = "Low Energy Optimized Mode 🥱";
+                    document.getElementById('timelineMode').className = "bg-orange-50 text-orange-600 border border-orange-200 px-3 py-1 rounded-full text-xs font-bold";
+                } else {
+                    document.getElementById('timelineMode').innerText = "High Energy Mode ⚡";
+                    document.getElementById('timelineMode').className = "bg-brand-light text-brand-accent border border-green-200 px-3 py-1 rounded-full text-xs font-bold";
+                }
+
+                setTimeout(() => {
+                    btn.innerHTML = `<i class="fa-solid fa-rotate text-brand-accent"></i> Re-Calculate Day`;
+                }, 3000);
+            }, 1500);
+        }
+
+        // 3. Timely Alerts
+        function showAlert() {
+            alert("🔔 Timely Alert: Your 'Maths: Integration' task is scheduled to start in 10 minutes. Volume adjusted for focus.");
+        }
+
+        // 4. Add Task Manually
+        function addNewTask() {
+            const input = document.getElementById('newTaskInput').value.trim();
+            const priority = document.getElementById('newTaskPriority').value;
+            if(!input) return;
+
+            let tagColor = priority === 'High' ? 'text-red-600 bg-red-100' : priority === 'Medium' ? 'text-yellow-600 bg-yellow-100' : 'text-green-600 bg-green-100';
+
+            const html = `
+            <div class="relative timeline-line flex gap-6 items-start modal-enter">
+                <div class="w-4 h-4 rounded-full bg-blue-400 border-4 border-white shadow mt-1 relative z-10"></div>
+                <div class="flex-1 bg-white p-4 rounded-xl border border-gray-200 flex justify-between items-center">
+                    <div>
+                        <h4 class="font-bold text-gray-800">${input}</h4>
+                        <p class="text-xs text-gray-500 mt-1"><i class="fa-regular fa-clock"></i> Scheduled manually</p>
+                    </div>
+                    <span class="text-[10px] font-bold px-2 py-1 rounded ${tagColor}">${priority} Priority</span>
+                </div>
+            </div>`;
+            document.getElementById('timelineContainer').insertAdjacentHTML('beforeend', html);
+            document.getElementById('newTaskInput').value = "";
+        }
+
+        // 5. AI Mock Test Quiz Logic
+        let activeLabelElement = null;
+
+        function openQuizModal(topic, labelElement) {
+            activeLabelElement = labelElement;
+            const modal = document.getElementById('aiQuizModal');
+            document.getElementById('quizTopicName').innerText = topic;
+            
+            document.getElementById('quizQuestionText').innerText = `To complete "${topic}", answer this: What is the core underlying mathematical principle associated with this topic?`;
+            
+            document.getElementById('quizOptionsContainer').innerHTML = `
+                <button onclick="submitAnswer(this, false)" class="w-full text-left bg-gray-50 border border-gray-200 p-3 rounded-lg hover:bg-gray-100 transition text-sm font-semibold text-gray-700">A. It is constant regardless of context.</button>
+                <button onclick="submitAnswer(this, true)" class="w-full text-left bg-gray-50 border border-gray-200 p-3 rounded-lg hover:bg-gray-100 transition text-sm font-semibold text-gray-700">B. It involves variables specific to the physical system.</button>
+                <button onclick="submitAnswer(this, false)" class="w-full text-left bg-gray-50 border border-gray-200 p-3 rounded-lg hover:bg-gray-100 transition text-sm font-semibold text-gray-700">C. It is purely theoretical and has no applications.</button>
+            `;
+            
+            modal.classList.remove('hidden');
+        }
+
+        function submitAnswer(btn, isCorrect) {
+            if(isCorrect) {
+                btn.classList.replace('bg-gray-50', 'bg-green-100');
+                btn.classList.replace('border-gray-200', 'border-green-500');
+                btn.classList.replace('text-gray-700', 'text-green-800');
+                btn.innerHTML = `<i class="fa-solid fa-circle-check text-green-600 mr-2"></i> Correct! Topic Completed.`;
+                
+                setTimeout(() => {
+                    closeQuizModal();
+                    if(activeLabelElement) {
+                        const checkbox = activeLabelElement.querySelector('input');
+                        checkbox.checked = true;
+                        activeLabelElement.classList.add('line-through', 'text-gray-400');
+                        activeLabelElement.classList.remove('text-gray-800');
+                        activeLabelElement.onclick = null;
+                    }
+                }, 1200);
+            } else {
+                btn.classList.replace('bg-gray-50', 'bg-red-50');
+                btn.classList.replace('border-gray-200', 'border-red-400');
+                btn.classList.replace('text-gray-700', 'text-red-600');
+            }
+        }
+
+        function closeQuizModal() { document.getElementById('aiQuizModal').classList.add('hidden'); }
+
+        // 6. Secure Exit
+        async function quitApp() {
+            if(confirm("Exit the Synora Dashboard?")) {
+                try { await fetch('/api/shutdown', { method: 'POST' }); } catch(e) {}
+                document.body.innerHTML = "<div class='flex items-center justify-center h-screen w-full bg-brand-dark'><h1 class='text-white text-3xl font-bold'><i class='fa-solid fa-power-off text-brand-accent'></i> Dashboard successfully closed.</h1></div>";
+            }
+        }
+    </script>
+</body>
+</html>
