@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+  {% include "head.html" %}
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen selection:bg-primary-container selection:text-on-primary-container">
+<div class="ambient-bg"></div>
+{% include "sidebar.html" %}
+
+<div class="md:ml-64 min-h-screen flex flex-col relative">
+  <header class="flex justify-between items-center px-6 py-4 bg-surface/40 backdrop-blur-md sticky top-0 z-40 border-b border-white/5">
+    <div class="flex items-center gap-4">
+      <span class="text-xl font-semibold text-on-surface">Dashboard</span>
+    </div>
+<div class="flex items-center gap-2">
+        <button id="clearAllBtn" class="px-3 py-1.5 rounded-full bg-error/20 border border-error/30 text-error text-xs font-semibold hover:bg-error/30 hover:scale-[1.02] transition-all flex items-center gap-1" title="Clear All Data">
+          <span class="material-symbols-outlined text-[16px]">delete_sweep</span>
+          <span>Clear All</span>
+        </button>
+        <button class="text-on-surface-variant hover:bg-white/5 rounded-full p-2 transition-all relative" title="Notifications">
+          <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">notifications</span>
+          <span class="absolute top-2 right-2 w-2 h-2 bg-error rounded-full"></span>
+        </button>
+        <div class="w-9 h-9 rounded-full synora-gradient flex items-center justify-center text-on-primary font-bold ml-2 shadow-[0_0_16px_rgba(154,211,182,0.35)]">
+          {{ session.username[0]|upper }}
+        </div>
+      </div>
+  </header>
+
+  <main class="flex-1 p-5 md:p-10 max-w-7xl mx-auto w-full pb-16">
+    <!-- Welcome Header -->
+    <section id="welcomeSection" style="opacity:0; transform: translateY(20px); transition: opacity 0.8s ease-out, transform 0.8s ease-out;">
+      <h2 class="text-[32px] md:text-[40px] font-bold tracking-[-0.03em] text-on-surface mb-3">Welcome back, {{ session.username }} 👋</h2>
+      <div class="flex items-start md:items-center gap-3 text-on-surface-variant bg-surface-container-low/50 p-4 rounded-2xl border border-white/5 backdrop-blur-sm max-w-2xl">
+        <span class="material-symbols-outlined text-tertiary animate-pulse" style="font-variation-settings: 'FILL' 1;">psychology</span>
+        <p id="welcomeTip" class="m-0 {% if last_taunt %}italic text-tertiary font-semibold{% endif %}">{% if last_taunt %}{{ last_taunt }}{% else %}Add your first task with Quick Add and Synora will place it where your energy fits best. Whenever life shifts, hit <span class="text-primary font-semibold">Fix My Day</span> and the AI will heal your entire plan.{% endif %}</p>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-8">
+      <!-- Left: Today's Flow -->
+      <div class="lg:col-span-2 flex flex-col gap-3">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-2xl font-bold tracking-[-0.03em]">Today's Flow</h3>
+          <a href="/tasks" class="text-primary hover:text-primary-fixed transition-colors text-sm font-semibold flex items-center gap-1">
+            View All <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+          </a>
+        </div>
+        <div id="taskList" class="space-y-3">
+          <div class="glass-panel rounded-2xl p-6 text-center text-on-surface-variant text-sm">
+            <span class="material-symbols-outlined animate-spin inline-block">progress_activity</span>
+            <p class="mt-2">Loading your flow...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Widgets -->
+      <div class="flex flex-col gap-6">
+        <!-- Streak Widget -->
+        <div class="bg-surface/60 backdrop-blur-xl border border-white/10 rounded-2xl p-5 relative overflow-hidden">
+          <div class="absolute -top-10 -right-10 w-32 h-32 bg-gradient-to-br from-orange-400/20 to-red-500/20 rounded-full blur-2xl pointer-events-none"></div>
+          <div class="flex items-center justify-between mb-3 relative z-10">
+            <h3 class="text-sm font-bold flex items-center gap-2">
+              <span class="w-7 h-7 rounded-full bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center text-white text-xs shadow-[0_0_12px_rgba(251,146,60,0.5)]">🔥</span>
+              Streak
+            </h3>
+            <span id="streakCount" class="text-xl font-extrabold text-primary flex items-center gap-1">0 <span class="text-sm">🔥</span></span>
+          </div>
+          <div id="streakDays" class="flex gap-1.5 justify-between mb-2 relative z-10">
+            <span class="text-xs text-on-surface-variant">Loading...</span>
+          </div>
+          <p id="streakMsg" class="text-xs text-on-surface-variant leading-relaxed relative z-10">Complete a task or focus session to start your streak!</p>
+          <div class="flex items-center gap-3 mt-2 text-[11px] text-on-surface-variant relative z-10">
+            <span>Best: <span id="streakBest" class="font-bold text-on-surface">0</span></span>
+            <span>•</span>
+            <span>Total: <span id="streakTotal" class="font-bold text-on-surface">0</span> days</span>
+          </div>
+        </div>
+
+        <!-- Energy Widget (dynamic) -->
+        <div class="bg-surface/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-lg font-semibold">Predicted Energy</h3>
+            <span id="energyNowBadge" class="text-[10px] font-bold px-2 py-1 rounded-full border bg-surface-container-high border-white/5 text-on-surface-variant">—</span>
+          </div>
+          <p id="energyNowHint" class="text-xs text-on-surface-variant mb-3">AI forecast for today</p>
+          <div id="energyChart" class="h-32 w-full flex items-end justify-between gap-1.5 mt-2 relative z-10">
+            <span class="text-xs text-on-surface-variant w-full text-center">Loading forecast...</span>
+          </div>
+          <div class="flex justify-between mt-3 text-[11px] text-on-surface-variant font-semibold">
+            <span>8AM</span><span>10AM</span><span>12PM</span><span>2PM</span><span>4PM</span><span>6PM</span>
+          </div>
+          <div class="absolute bottom-0 left-0 w-full h-1/2 bg-gradient-to-t from-surface/80 to-transparent pointer-events-none"></div>
+        </div>
+
+        <div class="flex justify-between mt-3 text-[11px] text-on-surface-variant font-semibold">
+            <span>8AM</span><span>10AM</span><span>12PM</span><span>2PM</span><span>4PM</span><span>6PM</span>
+          </div>
+          <div class="absolute bottom-0 left-0 w-full h-1/2 bg-gradient-to-t from-surface/80 to-transparent pointer-events-none"></div>
+        </div>
+
+        <!-- AI Learning Status & Personal Routine -->
+        <div id="learningCard" class="bg-gradient-to-br from-tertiary/5 to-primary/5 backdrop-blur-xl border border-tertiary/20 rounded-2xl p-6 relative overflow-hidden hidden">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-full bg-gradient-to-br from-tertiary to-primary flex items-center justify-center text-white text-xs shadow-[0_0_12px_rgba(76,215,246,0.4)]">
+                <span class="material-symbols-outlined text-[18px]">psychology</span>
+              </span>
+              <h3 class="text-lg font-semibold">Synora AI Learning</h3>
+            </div>
+            <span id="learningBadge" class="text-[10px] font-bold px-2 py-1 rounded-full border bg-surface-container-high border-white/5 text-on-surface-variant">Learning...</span>
+          </div>
+          <p id="learningHint" class="text-xs text-on-surface-variant mb-3">Analyzing your patterns...</p>
+          
+          <!-- Personal Energy Curve (24h) -->
+          <div class="mb-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-on-surface-variant">Your Energy Curve (24h)</span>
+              <button onclick="reportEnergy('High')" class="text-xs px-2 py-1 bg-primary/20 text-primary rounded-full hover:bg-primary/30 transition">🔥 High</button>
+            </div>
+            <div id="personalEnergyChart" class="h-20 w-full flex items-end justify-between gap-1 relative z-10">
+              <span class="text-xs text-on-surface-variant w-full text-center">Loading your curve...</span>
+            </div>
+            <div class="flex justify-between mt-1 text-[10px] text-on-surface-variant font-semibold">
+              <span>6AM</span><span>9AM</span><span>12PM</span><span>3PM</span><span>6PM</span><span>9PM</span><span>12AM</span>
+            </div>
+          </div>
+
+          <!-- Personal Routine -->
+          <div id="routineSection" class="hidden">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="text-sm font-semibold">Your Personal Routine</h4>
+              <span class="text-[10px] px-2 py-1 bg-primary/20 text-primary rounded-full">v<span id="routineVersion">1</span></span>
+            </h4>
+            <div id="routineBlocks" class="space-y-2 text-sm"></div>
+            <button onclick="applyRoutineToToday()" class="w-full mt-3 py-2 px-3 bg-primary text-on-primary text-sm font-semibold rounded-xl hover:opacity-90 transition flex items-center justify-center gap-2">
+              <span class="material-symbols-outlined text-[16px]">schedule_send</span>
+              Apply to Today's Plan
+            </button>
+          </div>
+        </div>
+
+        <!-- AI Quiz Card -->
+        <div class="bg-primary-container/10 backdrop-blur-xl border border-primary/20 rounded-2xl p-6 relative overflow-hidden group hover:border-primary/40 transition-all">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-tertiary/10 rounded-full blur-[20px] -mr-8 -mt-8 pointer-events-none"></div>
+          <div class="relative z-10">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">psychology</span>
+              <h3 class="text-lg font-semibold">AI Quiz</h3>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Personalized Mastery: Test your knowledge and let Synora bridge your study gaps.</p>
+            <a href="/quiz" class="w-full py-2.5 px-4 bg-primary text-on-primary text-sm font-semibold rounded-xl hover:opacity-90 hover:scale-[1.02] transition-all flex items-center justify-center gap-2">
+              <span class="material-symbols-outlined text-[18px]">play_arrow</span>
+              Start Quiz
+            </a>
+          </div>
+        </div>
+
+        <!-- Quick Add -->
+        <div class="bg-surface/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6">
+          <h3 class="text-lg font-semibold mb-4">Quick Add</h3>
+          <form id="quickAddForm" class="flex flex-col gap-3">
+            <div class="relative group">
+              <input id="quickAddInput" class="w-full bg-surface-container-low border border-white/5 rounded-xl px-4 py-3 text-on-surface focus:outline-none focus:border-tertiary focus:ring-1 focus:ring-tertiary/50 transition-all placeholder:text-on-surface-variant/50" placeholder="E.g., Revise Physics Notes..." type="text" autocomplete="off">
+              <button type="submit" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors">
+                <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">add_circle</span>
+              </button>
+            </div>
+
+            <!-- Time Range (revealed after typing a task name) -->
+            <div id="timeRow" class="hidden grid grid-cols-2 gap-3 pt-1">
+              <div>
+                <label for="quickFrom" class="block text-xs font-semibold text-on-surface-variant mb-1.5 ml-1">🕐 From</label>
+                <input id="quickFrom" type="time" value="09:00" class="w-full bg-surface-container-low border border-white/5 rounded-xl px-3 py-2.5 text-sm text-on-surface focus:outline-none focus:border-tertiary focus:ring-1 focus:ring-tertiary/50 transition-all">
+              </div>
+              <div>
+                <label for="quickTo" class="block text-xs font-semibold text-on-surface-variant mb-1.5 ml-1">🕑 To</label>
+                <input id="quickTo" type="time" value="10:00" class="w-full bg-surface-container-low border border-white/5 rounded-xl px-3 py-2.5 text-sm text-on-surface focus:outline-none focus:border-tertiary focus:ring-1 focus:ring-tertiary/50 transition-all">
+              </div>
+            </div>
+
+            <!-- Task Type -->
+            <div id="typeRow" class="hidden pt-1">
+              <p class="text-xs font-semibold text-on-surface-variant mb-1.5 ml-1">Task Type</p>
+              <div class="flex flex-col gap-2">
+                <button type="button" data-quick-priority="P3" class="quick-prio w-full px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-2 bg-primary/5 border-primary/20 text-primary hover:bg-primary/15">
+                  <span class="text-sm">🟢</span> Quick Win
+                </button>
+                <button type="button" data-quick-priority="P2" class="quick-prio w-full px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-2 bg-primary/5 border-primary/20 text-primary hover:bg-primary/15">
+                  <span class="text-sm">🟡</span> Focus Task
+                </button>
+                <button type="button" data-quick-priority="P1" class="quick-prio w-full px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-2 bg-primary/5 border-primary/20 text-primary hover:bg-primary/15">
+                  <span class="text-sm">🔴</span> Power Task
+                </button>
+                <button type="button" data-quick-priority="P4" class="quick-prio w-full px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-2 bg-tertiary/5 border-tertiary/20 text-tertiary hover:bg-tertiary/15">
+                  <span class="text-sm">🔵</span> Break
+                </button>
+                <button type="button" data-quick-priority="P5" class="quick-prio w-full px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-2 bg-white/5 border-white/10 text-on-surface-variant hover:bg-white/10">
+                  <span class="text-sm">⚪</span> Unproductive
+                </button>
+              </div>
+              <button type="submit" class="w-full mt-3 py-2.5 synora-gradient text-on-primary text-sm font-bold rounded-xl hover:opacity-90 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">add_task</span>
+                Add to Today's Flow
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rough Timetable: next 7 days, fully editable -->
+    <section class="mt-10">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-2xl font-bold tracking-[-0.03em] flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary">calendar_month</span>
+            Your Rough Timetable
+          </h3>
+          <p class="text-xs text-on-surface-variant mt-1">Next 7 days — click ✎ to edit, 🗑 to remove, or add future blocks</p>
+        </div>
+        <button onclick="openTimetableAdd()" class="px-4 py-2 rounded-full bg-primary text-on-primary text-xs font-bold hover:opacity-90 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-1 shadow-[0_0_16px_rgba(154,211,182,0.3)]">
+          <span class="material-symbols-outlined text-[16px]">add</span> Add Task
+        </button>
+      </div>
+      <div id="timetableList" class="space-y-4">
+        <div class="glass-panel rounded-2xl p-6 text-center text-on-surface-variant text-sm">
+          <span class="material-symbols-outlined animate-spin inline-block">progress_activity</span>
+          <p class="mt-2">Loading timetable...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tomorrow AI Suggestion — auto from previous day, editable -->
+    <section id="tomorrowSuggestSection" class="mt-8">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-xl font-bold tracking-[-0.03em] flex items-center gap-2">
+            <span class="material-symbols-outlined text-tertiary">auto_awesome</span>
+            Tomorrow — AI Suggestion
+            <span id="suggestBadge" class="text-[10px] font-bold px-2 py-1 rounded-full bg-tertiary/20 text-tertiary border border-tertiary/30 hidden"></span>
+          </h3>
+          <p id="suggestHint" class="text-xs text-on-surface-variant mt-1">Based on previous day — edit anything, then Apply to create tomorrow's tasks</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="loadTomorrowSuggestion(true)" title="Refresh suggestion" class="w-9 h-9 rounded-full glass-panel flex items-center justify-center text-on-surface-variant hover:text-primary transition-all"><span class="material-symbols-outlined text-[18px]">refresh</span></button>
+          <button onclick="applyTomorrow()" id="applyTomorrowBtn" class="px-4 py-2 rounded-full synora-gradient text-on-primary text-xs font-bold hover:opacity-90 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-1 shadow-[0_0_16px_rgba(76,215,246,0.3)]"><span class="material-symbols-outlined text-[16px]">done_all</span> Apply to Tomorrow</button>
+        </div>
+      </div>
+      <div id="tomorrowSuggestList" class="glass-panel rounded-2xl p-4">
+        <div class="text-center text-on-surface-variant text-sm py-6"><span class="material-symbols-outlined animate-spin inline-block">progress_activity</span><p class="mt-2">Generating suggestion...</p></div>
+      </div>
+      <div class="flex items-center gap-2 mt-3">
+        <button onclick="addSuggestRow()" class="text-xs font-bold text-primary hover:underline flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">add</span> Add row</button>
+        <span class="text-xs text-on-surface-variant ml-auto" id="suggestMeta"></span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Floating Healing FAB -->
+<button id="fabAdd" class="fixed bottom-6 right-6 w-14 h-14 rounded-full synora-gradient text-on-primary shadow-[0_0_24px_rgba(76,215,246,0.35)] flex items-center justify-center hover:scale-105 active:scale-95 transition-all z-50" title="Quick Add Task">
+  <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">add</span>
+</button>
+
+<script>
+var quickPriority = "P2";
+
+function fmtTime(hm) { return hm; }
+
+function taskCardHTML(t) {
+  var energyColor = t.energy === "High" ? "bg-error-container/20 text-error border-error/20"
+    : t.energy === "Low" ? "bg-secondary-container/20 text-secondary border-secondary/20"
+    : "bg-primary-container/20 text-primary border-primary/20";
+  var energyIcon = t.energy === "High" ? "bolt" : t.energy === "Low" ? "battery_0_bar" : "battery_charging_50";
+  var healed = t.healed
+    ? ' <span class="material-symbols-outlined text-tertiary text-[16px] healing-glow rounded-full" title="Rescheduled by AI">auto_fix_normal</span>'
+    : "";
+  var priorityLabel = t.priority === "P1" ? "🔴 Power Task" : t.priority === "P3" ? "🟢 Quick Win" : t.priority === "P4" ? "🔵 Break" : t.priority === "P5" ? "⚪ Unproductive" : "🟡 Focus Task";
+  return '<div class="bg-surface/60 backdrop-blur-xl border border-white/10 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-white/20 hover:scale-[1.01] transition-all group">'
+    + '<div class="flex items-start sm:items-center gap-4">'
+    + '<button onclick="toggleTask(\'' + t.id + '\')" class="w-6 h-6 rounded-full border-2 shrink-0 mt-1 sm:mt-0 flex items-center justify-center transition-colors ' + (t.completed ? "bg-primary border-primary" : "border-outline-variant group-hover:border-primary") + '">'
+    + (t.completed ? '<span class="material-symbols-outlined text-on-primary text-[14px]" style="font-variation-settings:\'FILL\' 1;">check</span>' : "")
+    + '</button>'
+    + '<div>'
+    + '<div class="flex items-center gap-2">'
+    + '<h4 class="text-sm font-semibold ' + (t.completed ? "line-through opacity-50" : "text-on-surface") + '">' + t.name + '</h4>' + healed
+    + '</div>'
+    + '<div class="flex items-center gap-2 mt-1 text-on-surface-variant text-sm">'
+    + (t.no_time
+        ? '<span class="material-symbols-outlined text-[16px]">event_available</span><span>Daily Target' + (t.duration ? ' • ~' + t.duration + 'm' : '') + '</span>'
+        : '<span class="material-symbols-outlined text-[16px]">schedule</span><span class="task-time">' + fmtTime(t.start_time) + ' - ' + fmtTime(t.end_time) + '</span>')
+    + '</div></div></div>'
+    + '<div class="flex items-center gap-2 self-start sm:self-auto ml-10 sm:ml-0">'
+    + '<span class="px-2 py-1 rounded-full text-xs font-semibold flex items-center gap-1 border ' + energyColor + '">'
+    + '<span class="material-symbols-outlined text-[14px]">' + energyIcon + '</span> ' + t.energy + ' Energy</span>'
+    + '<span class="px-2 py-1 bg-surface-container-high text-on-surface rounded-full text-xs font-semibold border border-white/5">' + priorityLabel + '</span>'
+    + '<button onclick="openEditModal(\'' + t.id + '\')" title="Edit task" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-primary-container/30 transition-all">'
+    + '<span class="material-symbols-outlined text-[16px]">edit</span></button>'
+    + (t.is_syllabus ? '' : '<button onclick="deleteTask(\'' + t.id + '\')" title="Delete task" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-error-container/30 transition-all">'
+    + '<span class="material-symbols-outlined text-[16px]">delete</span></button>')
+    + '</div></div>';
+}
+
+/* ===== EDIT TASK ===== */
+var editTaskId = null;
+
+function openEditModal(id) {
+  var t = null;
+  fetch("/api/tasks").then(function(r){ return r.json(); }).then(function(data){
+    t = (data.tasks || []).find(function(x){ return x.id === id; });
+    if (!t) return;
+    editTaskId = id;
+    document.getElementById("editName").value = t.name;
+    document.getElementById("editDate").value = t.date || new Date().toISOString().slice(0,10);
+    document.getElementById("editStart").value = t.start_time;
+    document.getElementById("editEnd").value = t.end_time;
+    document.getElementById("editEnergy").value = t.energy || "Med";
+    document.getElementById("editPriority").value = t.priority || "P2";
+    var m = document.getElementById("editModal");
+    m.classList.remove("hidden"); m.classList.add("flex");
+  });
+}
+
+function closeEditModal() {
+  var m = document.getElementById("editModal");
+  m.classList.add("hidden"); m.classList.remove("flex");
+  editTaskId = null;
+}
+
+function openTimetableAdd() {
+  editTaskId = null;
+  var tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+  document.getElementById("editName").value = "";
+  document.getElementById("editDate").value = tomorrow.toISOString().slice(0,10);
+  document.getElementById("editStart").value = "09:00";
+  document.getElementById("editEnd").value = "10:00";
+  document.getElementById("editEnergy").value = "Med";
+  document.getElementById("editPriority").value = "P2";
+  var m = document.getElementById("editModal");
+  m.classList.remove("hidden"); m.classList.add("flex");
+}
+
+async function saveEdit() {
+  var payload = {
+    name: document.getElementById("editName").value.trim(),
+    date: document.getElementById("editDate").value,
+    start_time: document.getElementById("editStart").value,
+    end_time: document.getElementById("editEnd").value,
+    energy: document.getElementById("editEnergy").value,
+    priority: document.getElementById("editPriority").value
+  };
+  if (!payload.name) return;
+  if (editTaskId) {
+    await fetch("/api/tasks/" + editTaskId, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+  } else {
+    await fetch("/api/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+  }
+  closeEditModal();
+  loadTasks();
+  loadTimetable();
+}
+
+async function deleteTask(id) {
+  if (!confirm("Delete this task?")) return;
+  await fetch("/api/tasks/" + id, { method: "DELETE" });
+  loadTasks();
+  loadTimetable();
+}
+
+/* ===== ROUGH TIMETABLE (next 7 days, editable) ===== */
+function timetableCardHTML(t) {
+  var dot = t.priority === "P1" ? "🔴" : t.priority === "P3" ? "🟢" : t.priority === "P4" ? "🔵" : t.priority === "P5" ? "⚪" : "🟡";
+  var timeTxt = t.no_time ? "Daily target" + (t.duration ? " • ~" + t.duration + "m" : "") : (t.start_time + " – " + t.end_time);
+  var doneCls = t.completed ? "opacity-50 line-through" : "";
+  return '<div class="flex items-center gap-3 bg-surface-container-low rounded-xl px-3 py-2.5 ' + (t.completed ? "opacity-60" : "") + '">'
+    + '<button onclick="toggleTask(\'' + t.id + '\')" class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ' + (t.completed ? "bg-primary border-primary" : "border-white/20") + '">'
+    + (t.completed ? '<span class="material-symbols-outlined text-on-primary text-[14px]" style="font-variation-settings:\'FILL\' 1;">check</span>' : "") + '</button>'
+    + '<div class="flex-1 min-w-0"><div class="text-sm font-medium truncate ' + doneCls + '">' + dot + ' ' + t.name + '</div>'
+    + '<div class="text-xs text-on-surface-variant">' + timeTxt + ' • ' + t.energy + '</div></div>'
+    + '<button onclick="openEditModal(\'' + t.id + '\')" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-primary-container/30 transition-all shrink-0" title="Edit"><span class="material-symbols-outlined text-[16px]">edit</span></button>'
+    + '<button onclick="deleteTask(\'' + t.id + '\')" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-error-container/30 transition-all shrink-0" title="Delete"><span class="material-symbols-outlined text-[16px]">delete</span></button>'
+    + '</div>';
+}
+
+async function loadTimetable() {
+  try {
+    var res = await fetch("/api/tasks");
+    var data = await res.json();
+    var tasks = data.tasks || [];
+    var today = new Date(); today.setHours(0,0,0,0);
+    var byDate = {};
+    tasks.forEach(function(t){
+      if (!t.date) return;
+      var d = new Date(t.date + "T00:00:00");
+      var diff = Math.floor((d - today) / 86400000);
+      if (diff < 0 || diff > 6) return; // today+6 = 7 days
+      (byDate[t.date] = byDate[t.date] || []).push(t);
+    });
+    var list = document.getElementById("timetableList");
+    if (!list) return;
+    var dates = Object.keys(byDate).sort();
+    if (!dates.length) {
+      list.innerHTML = '<div class="glass-panel rounded-2xl p-8 text-center text-on-surface-variant">'
+        + '<span class="material-symbols-outlined text-[36px] text-primary">event_note</span>'
+        + '<p class="mt-2 text-sm">No tasks in the next 7 days. Use "Add Task" or Calendar to plan ahead.</p>'
+        + '<a href="/calendar" class="inline-flex items-center gap-1 mt-3 text-xs font-bold text-primary hover:underline">Open Calendar →</a></div>';
+      return;
+    }
+    var html = "";
+    var DLAB = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+    var MLAB = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    dates.forEach(function(dk){
+      var dObj = new Date(dk + "T00:00:00");
+      var label = DLAB[dObj.getDay()] + ", " + dObj.getDate() + " " + MLAB[dObj.getMonth()];
+      var isToday = dk === new Date().toISOString().slice(0,10);
+      html += '<div class="glass-panel rounded-2xl p-4">'
+        + '<div class="flex items-center justify-between mb-3">'
+        + '<span class="text-sm font-bold ' + (isToday ? "text-primary" : "text-on-surface") + '">' + label + (isToday ? " • Today" : "") + ' <span class="text-xs font-normal text-on-surface-variant">' + dk + '</span></span>'
+        + '<span class="text-xs font-bold px-2 py-1 rounded-full bg-primary/15 text-primary">' + byDate[dk].length + ' tasks</span></div>'
+        + '<div class="space-y-2">' + byDate[dk].sort(function(a,b){return (a.start_time||"").localeCompare(b.start_time||"");}).map(timetableCardHTML).join("") + '</div></div>';
+    });
+    list.innerHTML = html;
+  } catch(e) {
+    document.getElementById("timetableList").innerHTML = '<div class="glass-panel rounded-2xl p-6 text-center text-error text-sm">Failed to load timetable.</div>';
+  }
+}
+
+/* ===== TOMORROW AI SUGGESTION ===== */
+var suggestData = [];
+var suggestMeta = {};
+
+function renderSuggest() {
+  var box = document.getElementById("tomorrowSuggestList");
+  var meta = document.getElementById("suggestMeta");
+  var badge = document.getElementById("suggestBadge");
+  var hint = document.getElementById("suggestHint");
+  if (!suggestData.length) {
+    box.innerHTML = '<div class="text-center text-on-surface-variant text-sm py-4">No suggestion yet. Complete today\'s tasks and AI will learn.<br><span class="text-xs">' + (suggestMeta.reasoning || "") + '</span></div>';
+    if (badge) badge.classList.add("hidden");
+    return;
+  }
+  if (suggestMeta.ai) { badge.textContent = "Gemini ✨"; badge.classList.remove("hidden"); } else { badge.textContent = "Auto"; badge.classList.remove("hidden"); }
+  hint.textContent = "Based on " + (suggestMeta.source_date || "previous day") + " → " + suggestMeta.tomorrow + (suggestMeta.has_existing ? " • tomorrow already has tasks (Apply will add missing)" : "") + (suggestMeta.reasoning ? " • " + suggestMeta.reasoning : "");
+  var html = '<div class="space-y-2">';
+  suggestData.forEach(function(it, idx){
+    html += '<div class="flex items-center gap-2 bg-surface-container-low rounded-xl px-3 py-2">'
+      + '<span class="text-[11px] font-bold text-on-surface-variant">' + (idx+1) + '</span>'
+      + '<input value="' + it.name.replace(/"/g, '&quot;') + '" oninput="suggestData[' + idx + '].name=this.value" class="flex-1 bg-transparent border-b border-white/10 px-2 py-1 text-sm focus:outline-none focus:border-primary" placeholder="Task name">'
+      + '<input type="time" value="' + it.start_time + '" onchange="suggestData[' + idx + '].start_time=this.value" class="w-24 bg-surface-container-high border border-white/5 rounded-lg px-2 py-1 text-sm">'
+      + '<span class="text-on-surface-variant">–</span>'
+      + '<input type="time" value="' + it.end_time + '" onchange="suggestData[' + idx + '].end_time=this.value" class="w-24 bg-surface-container-high border border-white/5 rounded-lg px-2 py-1 text-sm">'
+      + '<select onchange="suggestData[' + idx + '].priority=this.value" class="w-24 bg-surface-container-high border border-white/5 rounded-lg px-2 py-1 text-xs">'
+      + '<option value="P1"' + (it.priority==="P1"?" selected":"") + '>🔴 P1</option><option value="P2"' + (it.priority==="P2"?" selected":"") + '>🟡 P2</option><option value="P3"' + (it.priority==="P3"?" selected":"") + '>🟢 P3</option><option value="P4"' + (it.priority==="P4"?" selected":"") + '>🔵 P4</option><option value="P5"' + (it.priority==="P5"?" selected":"") + '>⚪ P5</option></select>'
+      + '<select onchange="suggestData[' + idx + '].energy=this.value" class="w-20 bg-surface-container-high border border-white/5 rounded-lg px-2 py-1 text-xs"><option value="High"' + (it.energy==="High"?" selected":"") + '>High</option><option value="Med"' + (it.energy==="Med"?" selected":"") + '>Med</option><option value="Low"' + (it.energy==="Low"?" selected":"") + '>Low</option></select>'
+      + '<button onclick=\"suggestData.splice(' + idx + ',1);renderSuggest()\" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-error-container/20"><span class="material-symbols-outlined text-[16px]">delete</span></button>'
+      + '</div>';
+  });
+  html += '</div>';
+  box.innerHTML = html;
+  meta.textContent = suggestData.length + " blocks • " + suggestMeta.tomorrow;
+}
+
+async function loadTomorrowSuggestion(force) {
+  var box = document.getElementById("tomorrowSuggestList");
+  if (!force && suggestData.length) return;
+  try {
+    var res = await fetch("/api/timetable/suggest-tomorrow");
+    var d = await res.json();
+    suggestData = d.suggestion || [];
+    suggestMeta = { source_date: d.source_date, tomorrow: d.tomorrow, has_existing: d.has_existing, ai: d.ai, reasoning: d.reasoning };
+    if (!suggestData.length) {
+      suggestMeta.reasoning = d.message || d.reasoning || "";
+    }
+    renderSuggest();
+  } catch(e) {
+    box.innerHTML = '<div class="text-center text-error text-sm py-4">Failed to load suggestion.</div>';
+  }
+}
+function addSuggestRow(){
+  suggestData.push({name:"New Task", start_time:"09:00", end_time:"10:00", priority:"P2", energy:"Med"});
+  renderSuggest();
+}
+async function applyTomorrow(){
+  var btn = document.getElementById("applyTomorrowBtn");
+  btn.disabled = true; var old = btn.innerHTML; btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[16px]">progress_activity</span> Applying...';
+  try {
+    var res = await fetch("/api/timetable/apply-tomorrow", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({suggestion: suggestData})});
+    var d = await res.json();
+    loadTimetable(); loadTasks();
+    var toast = document.getElementById("healToast");
+    if (toast) { document.getElementById("healToastText").textContent = d.created ? "Added " + d.created + " tasks to " + d.tomorrow + "!" : "Tomorrow already has those tasks."; toast.classList.remove("hidden"); setTimeout(function(){ toast.classList.add("hidden");}, 3000); }
+    loadTomorrowSuggestion(true);
+  } catch(e) {}
+  btn.disabled = false; btn.innerHTML = old;
+}
+
+async function loadTasks() {
+  try {
+    var res = await fetch("/api/tasks");
+    var data = await res.json();
+    var today = new Date().toISOString().slice(0,10);
+    /* Show all regular tasks; syllabus plan tasks only if due today (full timeline lives in Planner) */
+    var tasks = (data.tasks || []).filter(function(t){ return !t.is_syllabus || t.date === today || t.completed; });
+    var list = document.getElementById("taskList");
+    if (!tasks.length) {
+      list.innerHTML = '<div class="glass-panel rounded-2xl p-8 text-center text-on-surface-variant"><span class="material-symbols-outlined text-[40px] text-primary">self_improvement</span><p class="mt-2">Your day is clear. Add a task to begin.</p></div>';
+      return;
+    }
+    list.innerHTML = tasks.map(taskCardHTML).join("");
+  } catch (e) {
+    document.getElementById("taskList").innerHTML = '<div class="glass-panel rounded-2xl p-6 text-center text-error">Failed to load tasks.</div>';
+  }
+}
+
+/* Heal animation: sliced-out dropped tasks + time-cuts + rescheduled moves */
+function animateHeal(cuts, newSchedule, oldTasks, droppedNames, done) {
+  var list = document.getElementById("taskList");
+  if (!list) { if (done) done(); return; }
+  if (typeof cuts === "function") { done = cuts; cuts = []; }
+  if (typeof newSchedule === "function") { done = newSchedule; newSchedule = []; }
+  if (typeof oldTasks === "function") { done = oldTasks; oldTasks = []; }
+  if (typeof droppedNames === "function") { done = droppedNames; droppedNames = []; }
+  cuts = cuts || [];
+  newSchedule = newSchedule || [];
+  oldTasks = oldTasks || [];
+  droppedNames = (droppedNames || []).map(function(n){ return String(n).toLowerCase(); });
+  var cards = Array.prototype.slice.call(list.children).filter(function(c){ return c.tagName === "DIV"; });
+  if (!cards.length) { if (done) done(); return; }
+
+  /* Lookup maps */
+  var cutMap = {};
+  cuts.forEach(function(c){ cutMap[c.name.toLowerCase()] = c; });
+
+  var newTimeMap = {};
+  newSchedule.forEach(function(s){
+    if (s.name && s.start_time && s.end_time) {
+      newTimeMap[s.name.toLowerCase()] = s.start_time + "–" + s.end_time;
+    }
+  });
+
+  /* Overlay: healing sweep */
+  var overlay = document.createElement("div");
+  overlay.style.cssText = "position:fixed;inset:0;z-index:90;pointer-events:none;";
+  overlay.innerHTML = '<div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 30%, rgba(76,215,246,0.12), transparent 60%);opacity:0;transition:opacity .5s;" id="healGlow"></div>'
+    + '<div id="healSpark" class="material-symbols-outlined" style="position:absolute;top:20%;left:50%;transform:translate(-50%,-50%);font-size:64px;color:#4cd7f6;opacity:0;transition:all .6s;text-shadow:0 0 40px rgba(76,215,246,0.8);">auto_fix_high</div>';
+  document.body.appendChild(overlay);
+
+  function el(id){ return overlay.querySelector("#"+id); }
+  setTimeout(function(){ el("healGlow").style.opacity = "1"; }, 50);
+  setTimeout(function(){
+    var s = el("healSpark");
+    s.style.opacity = "1";
+    s.style.top = "18%";
+    s.style.transform = "translate(-50%,-50%) rotate(-15deg) scale(1.3)";
+  }, 300);
+
+  /* ===== PHASE 0: SLICE OUT dropped tasks (✂ two halves fly apart) ===== */
+  var droppedCards = [];
+  if (droppedNames.length) {
+    cards.forEach(function (card) {
+      var nameEl = card.querySelector("h4");
+      var cname = nameEl ? nameEl.textContent.trim().toLowerCase() : "";
+      if (droppedNames.indexOf(cname) !== -1) droppedCards.push(card);
+    });
+  }
+
+  var SLICE_START = 500;
+  var SLICE_STAGGER = 160;
+
+  function sliceCard(card, delay) {
+    setTimeout(function () {
+      /* red alert flash + badge */
+      card.style.transition = "all .35s";
+      card.style.boxShadow = "0 0 26px rgba(248,113,113,0.55)";
+      card.style.borderColor = "rgba(248,113,113,0.75)";
+      var badge = document.createElement("span");
+      badge.textContent = "✂ Removed";
+      badge.style.cssText = "position:absolute;top:-9px;left:12px;background:#f87171;color:#fff;font-size:11px;font-weight:800;padding:2px 10px;border-radius:9999px;box-shadow:0 2px 10px rgba(248,113,113,0.6);z-index:6;";
+      card.style.position = "relative";
+      card.appendChild(badge);
+
+      setTimeout(function () {
+        var rect = card.getBoundingClientRect();
+        var halfH = Math.ceil(rect.height / 2) + 1;
+        var halves = [];
+        [ ["inset(0 0 50% 0)", "-42px,-56px,-14deg"],   /* top half flies up-left */
+          ["inset(50% 0 0 0)", "42px,56px,14deg"]       /* bottom half falls down-right */
+        ].forEach(function (cfg, k) {
+          var half = card.cloneNode(true);
+          var b = half.querySelector("span[style*='f87171']"); if (b) b.remove();
+          half.style.cssText = "position:fixed;margin:0;z-index:96;pointer-events:none;"
+            + "left:" + rect.left + "px;top:" + rect.top + "px;width:" + rect.width + "px;height:" + rect.height + "px;"
+            + "clip-path:" + cfg[0] + ";-webkit-clip-path:" + cfg[0] + ";"
+            + "transition:all .55s cubic-bezier(.5,-0.2,.7,1);";
+          document.body.appendChild(half);
+          halves.push({ node: half, move: cfg[1] });
+        });
+        /* hide the original instantly */
+        card.style.visibility = "hidden";
+
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            halves.forEach(function (h) {
+              var p = h.move.split(",");
+              h.node.style.transform = "translate(" + p[0] + "," + p[1] + ") rotate(" + p[2] + ")";
+              h.node.style.opacity = "0";
+            });
+          });
+        });
+        setTimeout(function () {
+          halves.forEach(function (h) { h.node.remove(); });
+          card.remove();
+        }, 650);
+      }, 700);
+    }, delay);
+  }
+
+  droppedCards.forEach(function (card, i) {
+    sliceCard(card, SLICE_START + i * SLICE_STAGGER);
+  });
+  var sliceDone = droppedCards.length
+    ? SLICE_START + (droppedCards.length - 1) * SLICE_STAGGER + 1450
+    : 200;
+
+  /* ===== PHASE 1: Cut phase — trimmed tasks flash amber with before→after badge ===== */
+  var hasCuts = cuts.length > 0;
+  if (hasCuts) {
+    var cutDelayBase = sliceDone;
+    cards.forEach(function (card) {
+      if (droppedCards.indexOf(card) !== -1) return;
+      var nameEl = card.querySelector("h4");
+      var cname = nameEl ? nameEl.textContent.trim().toLowerCase() : "";
+      if (!(cname in cutMap)) return;
+      var cut = cutMap[cname];
+      cutDelayBase += 90;
+      setTimeout(function () {
+        card.style.transition = "all .45s cubic-bezier(.34,1.56,.64,1)";
+        card.style.boxShadow = "0 0 20px rgba(255,170,60,0.4)";
+        card.style.borderColor = "rgba(251,146,60,0.6)";
+        var badge = document.createElement("span");
+        var before = cut.before ? cut.before + "m" : "";
+        var after = cut.after ? cut.after + "m" : "";
+        badge.textContent = before + " → " + after;
+        badge.style.cssText = "position:absolute;top:-8px;right:12px;background:#fb923c;color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:9999px;box-shadow:0 2px 8px rgba(251,146,60,0.5);z-index:5;";
+        badge.className = "heal-cut-badge";
+        card.style.position = "relative";
+        card.appendChild(badge);
+        setTimeout(function () {
+          card.style.opacity = ".55";
+          badge.style.transition = "all .5s";
+          badge.style.opacity = "0";
+          badge.style.top = "-16px";
+        }, 900);
+      }, cutDelayBase);
+    });
+  }
+
+  /* ===== PHASE 2: lift & shuffle surviving cards ===== */
+  var shuffleDelay = sliceDone + (hasCuts ? Math.min(cards.length * 90, 700) + 1100 : 200);
+  cards.forEach(function (card, i) {
+    if (droppedCards.indexOf(card) !== -1) return;
+    card.style.transition = card.style.transition || "transform .4s cubic-bezier(.34,1.56,.64,1), opacity .4s, box-shadow .4s";
+    setTimeout(function () {
+      card.style.transform = "translateX(" + ((i % 2 ? -1 : 1) * 14) + "px) scale(.96)";
+      card.style.opacity = hasCuts ? "" : ".45";
+    }, shuffleDelay + i * 70);
+  });
+
+  /* ===== PHASE 3: snap back — rescheduled tasks show old→new time arrows ===== */
+  var snapDelay = shuffleDelay + cards.length * 70 + 400;
+  setTimeout(function () {
+    var s = el("healSpark");
+    s.style.transition = "all .5s";
+    s.style.top = "50%";
+    s.style.opacity = "0.9";
+    cards.forEach(function (card, i) {
+      if (droppedCards.indexOf(card) !== -1) return;
+      setTimeout(function () {
+        card.style.transform = "translateX(0) scale(1)";
+        card.style.opacity = "1";
+        card.style.boxShadow = "0 0 24px rgba(76,215,246,0.35), inset 0 0 0 1px rgba(76,215,246,0.25)";
+
+        /* old→new time transition for moved tasks */
+        var nameEl = card.querySelector("h4");
+        var cname = nameEl ? nameEl.textContent.trim().toLowerCase() : "";
+        var oldTask = oldTasks.find(function(t){ return t.name.toLowerCase() === cname; });
+        var newTime = newTimeMap[cname];
+        if (oldTask && newTime && oldTask.oldTime && oldTask.oldTime !== newTime) {
+          var arrow = document.createElement("span");
+          arrow.textContent = oldTask.oldTime + " → " + newTime;
+          arrow.style.cssText = "position:absolute;left:50%;bottom:-22px;transform:translateX(-50%);background:#4cd7f6;color:#001d23;font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;white-space:nowrap;box-shadow:0 2px 8px rgba(76,215,246,0.5);z-index:10;opacity:0;transition:all .4s cubic-bezier(.34,1.56,.64,1);";
+          arrow.className = "heal-time-arrow";
+          card.style.position = "relative";
+          card.appendChild(arrow);
+          setTimeout(function(){
+            arrow.style.opacity = "1";
+            arrow.style.bottom = "-26px";
+          }, 50);
+          setTimeout(function(){
+            arrow.style.opacity = "0";
+            arrow.style.bottom = "-30px";
+            setTimeout(function(){ if (arrow.parentNode) arrow.remove(); }, 400);
+          }, 2200);
+        }
+
+        setTimeout(function(){
+          card.style.boxShadow = "";
+          card.style.borderColor = "";
+          var b = card.querySelector(".heal-cut-badge");
+          if (b) b.remove();
+        }, 700);
+      }, i * 120);
+    });
+  }, snapDelay);
+
+  /* Cleanup */
+  setTimeout(function () {
+    el("healGlow").style.opacity = "0";
+    overlay.remove();
+    if (done) done();
+  }, snapDelay + cards.length * 120 + 1000);
+}
+
+async function toggleTask(id) {
+  await fetch("/api/tasks/" + id + "/complete", { method: "POST" });
+  loadTasks();
+  loadTimetable();
+  loadStreak();
+  loadPredictedEnergy();
+}
+
+async function loadStreak() {
+  try {
+    var res = await fetch("/api/streak");
+    var d = await res.json();
+    document.getElementById("streakCount").innerHTML = d.current_streak + ' <span class="text-sm">🔥</span>';
+    document.getElementById("streakBest").textContent = d.best_streak;
+    document.getElementById("streakTotal").textContent = d.total_active;
+    var wrap = document.getElementById("streakDays");
+    wrap.innerHTML = d.last7.map(function (day) {
+      var active = day.active;
+      var bg = active
+        ? "bg-gradient-to-br from-orange-400 to-red-500 text-white shadow-[0_0_8px_rgba(251,146,60,0.5)] border-orange-400"
+        : "bg-surface-container-high text-on-surface-variant border-white/5";
+      return '<div class="flex flex-col items-center gap-1 flex-1">'
+        + '<div class="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold border ' + bg + '">' + (active ? "✓" : day.label) + '</div>'
+        + '<span class="text-[10px] text-on-surface-variant">' + day.date.slice(5) + '</span>'
+        + '</div>';
+    }).join("");
+    var msg = document.getElementById("streakMsg");
+    if (d.current_streak === 0) msg.textContent = "Complete a task or focus session today to start your streak!";
+    else if (d.current_streak === 1) msg.textContent = "Great start! Come back tomorrow to keep it alive.";
+    else msg.textContent = d.current_streak + " days strong! Keep the momentum.";
+  } catch (e) {}
+}
+
+async function loadPredictedEnergy() {
+  try {
+    var res = await fetch("/api/predicted-energy");
+    var d = await res.json();
+    var chart = document.getElementById("energyChart");
+    var badge = document.getElementById("energyNowBadge");
+    var hint = document.getElementById("energyNowHint");
+    badge.textContent = d.current_energy;
+    badge.className = "text-[10px] font-bold px-2 py-1 rounded-full border " + (
+      d.current_energy === "Peak Focus" ? "bg-error/20 text-error border-error/30" :
+      d.current_energy === "Low Energy" ? "bg-secondary-container/30 text-secondary border-secondary/20" :
+      "bg-tertiary/20 text-tertiary border-tertiary/30"
+    );
+    hint.textContent = d.current_energy === "Peak Focus" ? "High focus window ahead" :
+      d.current_energy === "Low Energy" ? "Gentle pace recommended" : "Balanced day ahead";
+    chart.innerHTML = d.hours.map(function (h) {
+      var v = h.value;
+      var color = v >= 70 ? "bg-primary/80 shadow-[0_0_12px_rgba(154,211,182,0.5)]"
+        : v >= 50 ? "bg-tertiary/70 shadow-[0_0_10px_rgba(76,215,246,0.4)]"
+        : v >= 35 ? "bg-secondary/50"
+        : "bg-error/40";
+      var cls = "flex-1 rounded-t-md hover:brightness-110 transition-all duration-500 " + color;
+      return '<div class="' + cls + '" style="height:' + v + '%" title="' + h.label + ': ' + v + '%"></div>';
+    }).join("");
+  } catch (e) {}
+}
+
+/* ========== AI LEARNING FUNCTIONS ========== */
+
+async function loadLearningStatus() {
+  try {
+    var res = await fetch("/api/learning/status");
+    var d = await res.json();
+    var card = document.getElementById("learningCard");
+    var badge = document.getElementById("learningBadge");
+    var hint = document.getElementById("learningHint");
+    if (d.model_trained) {
+      card.classList.remove("hidden");
+      badge.textContent = "Model Trained ✓";
+      badge.className = "text-[10px] font-bold px-2 py-1 rounded-full border bg-primary/20 text-primary border-primary/30";
+      hint.textContent = "Personal rhythm: " + (d.chronotype || "Flexible") + " chronotype · " + d.days_of_data + "/15 days"
+        + (d.prediction_ready ? " — prediction mature ✓" : " — " + Math.max(0, 15 - d.days_of_data) + " more days for full prediction");
+    } else {
+      card.classList.remove("hidden");
+      badge.textContent = "Learning... " + d.days_of_data + "/15 days";
+      badge.className = "text-[10px] font-bold px-2 py-1 rounded-full border bg-tertiary/20 text-tertiary border-tertiary/30";
+      hint.textContent = "Complete tasks and check in with energy (" + (d.chronotype || "Flexible") + " detected). " + Math.max(0, 15 - d.days_of_data) + " more days needed for personal prediction.";
+    }
+    if (d.ready_for_routine && !d.model_trained) {
+      hint.textContent += " Routine will generate automatically soon!";
+    }
+  } catch (e) {}
+}
+
+async function loadPersonalEnergyCurve() {
+  try {
+    var res = await fetch("/api/learning/energy-curve");
+    var d = await res.json();
+    var chart = document.getElementById("personalEnergyChart");
+    if (!chart) return;
+    chart.innerHTML = d.curve.map(function (h) {
+      var v = Math.round(h.energy * 100);
+      var color = v >= 70 ? "bg-primary/80 shadow-[0_0_12px_rgba(154,211,182,0.5)]"
+        : v >= 50 ? "bg-tertiary/70 shadow-[0_0_10px_rgba(76,215,246,0.4)]"
+        : v >= 35 ? "bg-secondary/50"
+        : "bg-error/40";
+      var cls = "flex-1 rounded-t-md hover:brightness-110 transition-all duration-500 " + color;
+      return '<div class="' + cls + '" style="height:' + v + '%" title="' + h.label + ': ' + v + '%"></div>';
+    }).join("");
+    if (d.model_active) {
+      document.getElementById("personalEnergyChart").title = "Personal model active — " + d.data_days + " days of data";
+    }
+  } catch (e) {}
+}
+
+async function loadPersonalRoutine() {
+  try {
+    var res = await fetch("/api/learning/routine");
+    var d = await res.json();
+    var sec = document.getElementById("routineSection");
+    var blocks = document.getElementById("routineBlocks");
+    var ver = document.getElementById("routineVersion");
+    if (d.routine) {
+      sec.classList.remove("hidden");
+      ver.textContent = d.routine_version || 1;
+      var html = "";
+      if (d.routine.work_blocks && d.routine.work_blocks.length) {
+        d.routine.work_blocks.forEach(function(wb) {
+          html += '<div class="flex items-center gap-3 p-3 bg-surface-container-low rounded-xl border border-primary/20">'
+            + '<span class="material-symbols-outlined text-primary shrink-0">schedule</span>'
+            + '<div class="flex-1"><div class="font-semibold text-primary">' + wb.name + '</div>'
+            + '<div class="text-xs text-on-surface-variant">' + wb.start + ' – ' + wb.end + ' (' + wb.duration_min + ' min) • ' + wb.type + '</div></div></div>';
+        });
+      }
+      if (d.routine.break_times && d.routine.break_times.length) {
+        d.routine.break_times.forEach(function(br) {
+          html += '<div class="flex items-center gap-3 p-3 bg-surface-container-low rounded-xl border border-tertiary/20">'
+            + '<span class="material-symbols-outlined text-tertiary shrink-0">coffee</span>'
+            + '<div class="flex-1"><div class="font-semibold text-tertiary">Break</div>'
+            + '<div class="text-xs text-on-surface-variant">' + br.start + ' – ' + br.end + '</div></div></div>';
+        });
+      }
+      if (d.routine.wake_time) {
+        html += '<div class="flex items-center gap-3 p-3 bg-surface-container-low rounded-xl border border-secondary/20">'
+          + '<span class="material-symbols-outlined text-secondary shrink-0">wb_sunny</span>'
+          + '<div class="flex-1"><div class="font-semibold text-secondary">Wake Up</div>'
+          + '<div class="text-xs text-on-surface-variant">' + d.routine.wake_time + '</div></div></div>';
+      }
+      if (d.routine.sleep_time) {
+        html += '<div class="flex items-center gap-3 p-3 bg-surface-container-low rounded-xl border border-secondary/20">'
+          + '<span class="material-symbols-outlined text-secondary shrink-0">bedtime</span>'
+          + '<div class="flex-1"><div class="font-semibold text-secondary">Sleep</div>'
+          + '<div class="text-xs text-on-surface-variant">' + d.routine.sleep_time + '</div></div></div>';
+      }
+      blocks.innerHTML = html || '<div class="text-center text-on-surface-variant py-4">No routine blocks yet</div>';
+    } else {
+      sec.classList.add("hidden");
+      var msg = d.message || "Not enough data yet";
+      blocks.innerHTML = '<div class="text-center text-on-surface-variant py-4">' + msg + '</div>';
+    }
+  } catch (e) {}
+}
+
+function reportEnergy(level) {
+  fetch("/api/learning/report-energy", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ energy: level, hour: new Date().getHours() })
+  }).then(function(r){ return r.json(); }).then(function(d){
+    if (d.ok) {
+      loadLearningStatus();
+      loadPersonalEnergyCurve();
+      loadPredictedEnergy();
+      var toast = document.getElementById("healToast");
+      if (toast) {
+        document.getElementById("healToastText").textContent = "Energy reported: " + level + " at " + new Date().getHours() + ":00";
+        toast.classList.remove("hidden");
+        setTimeout(function(){ toast.classList.add("hidden"); }, 3000);
+      }
+    }
+  });
+}
+
+async function applyRoutineToToday() {
+  try {
+    var res = await fetch("/api/learning/routine");
+    var d = await res.json();
+    if (!d.routine || !d.routine.work_blocks) return;
+    var today = new Date().toISOString().slice(0,10);
+    for (var wb of d.routine.work_blocks) {
+      await fetch("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: wb.name,
+          start_time: wb.start,
+          end_time: wb.end,
+          energy: wb.type === "P1" ? "High" : "Med",
+          priority: wb.type,
+          date: today,
+          is_syllabus: false
+        })
+      });
+    }
+    if (d.routine.break_times) {
+      for (var br of d.routine.break_times) {
+        await fetch("/api/tasks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: "Break",
+            start_time: br.start,
+            end_time: br.end,
+            energy: "Low",
+            priority: "P4",
+            date: today,
+            is_syllabus: false
+          })
+        });
+      }
+    }
+    loadTasks();
+    var toast = document.getElementById("healToast");
+    if (toast) {
+      document.getElementById("healToastText").textContent = "Personal routine applied to today!";
+      toast.classList.remove("hidden");
+      setTimeout(function(){ toast.classList.add("hidden"); }, 3000);
+    }
+  } catch (e) {}
+}
+
+/* ========== ENERGY CHECK-IN (circadian learning) ========== */
+var checkinShownSession = false;
+
+function maybeShowCheckIn() {
+  if (checkinShownSession) return;
+  checkinShownSession = true;
+  var modal = document.getElementById("checkinModal");
+  if (!modal) return;
+  fetch("/api/energy")
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if ((d.today_checkins || 0) >= 3) return;
+      var last = d.last_checkin ? new Date(d.last_checkin) : null;
+      if (last && (Date.now() - last.getTime()) < 4 * 3600 * 1000) return;
+      var days = d.data_days || 0;
+      var statusEl = document.getElementById("checkinStatusText");
+      if (statusEl) {
+        statusEl.textContent = d.prediction_ready
+          ? "Prediction is mature — Synora schedules to YOUR rhythm (" + (d.chronotype || "Flexible") + " chronotype). Keep checking in!"
+          : "Day " + days + "/15 — each check-in teaches Synora your personal energy rhythm.";
+      }
+      modal.classList.remove("hidden");
+    })
+    .catch(function () {});
+}
+
+function submitCheckin(level) {
+  var modal = document.getElementById("checkinModal");
+  if (!modal) return;
+  fetch("/api/energy/checkin", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ energy: level })
+  }).then(function (r) { return r.json(); }).then(function (d) {
+    modal.classList.add("hidden");
+    loadPredictedEnergy();
+    loadLearningStatus();
+    loadPersonalEnergyCurve();
+    var toast = document.getElementById("healToast");
+    if (toast) {
+      document.getElementById("healToastText").textContent = d.message || ("Check-in saved: " + level + ". Thanks!");
+      toast.classList.remove("hidden");
+      setTimeout(function () { toast.classList.add("hidden"); }, 3500);
+    }
+  }).catch(function () {
+    modal.classList.add("hidden");
+  });
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+  var checkinModal = document.getElementById("checkinModal");
+  if (checkinModal) {
+    checkinModal.querySelectorAll(".checkin-option").forEach(function (btn) {
+      btn.addEventListener("click", function () { submitCheckin(btn.dataset.energy); });
+    });
+    document.getElementById("checkinCloseBtn").addEventListener("click", function () {
+      checkinModal.classList.add("hidden");
+    });
+    var backdrop = checkinModal.querySelector(".absolute.inset-0");
+    if (backdrop) backdrop.addEventListener("click", function () { checkinModal.classList.add("hidden"); });
+    setTimeout(maybeShowCheckIn, 1000);
+  }
+});
+
+document.addEventListener("DOMContentLoaded", function () {
+  var ws = document.getElementById("welcomeSection");
+  setTimeout(function () { ws.style.opacity = "1"; ws.style.transform = "translateY(0)"; }, 100);
+
+  loadTasks();
+  loadTimetable();
+  loadTomorrowSuggestion();
+  loadStreak();
+  loadPredictedEnergy();
+  loadLearningStatus();
+  loadPersonalEnergyCurve();
+  loadPersonalRoutine();
+
+  /* Reveal time + task-type steps once a name is typed */
+  var quickInput = document.getElementById("quickAddInput");
+  var timeRow = document.getElementById("timeRow");
+  var typeRow = document.getElementById("typeRow");
+
+  function syncQuickSteps() {
+    var hasName = quickInput.value.trim().length > 0;
+    timeRow.classList.toggle("hidden", !hasName);
+    timeRow.classList.toggle("grid", hasName);
+    typeRow.classList.toggle("hidden", !hasName);
+  }
+  quickInput.addEventListener("input", syncQuickSteps);
+
+  /* Task type chips: Quick Win / Focus Task / Power Task / Break / Unproductive */
+  function origClasses(p) {
+    if (p === "P4") return ["bg-tertiary/5", "border-tertiary/20", "text-tertiary", "hover:bg-tertiary/15"];
+    if (p === "P5") return ["bg-white/5", "border-white/10", "text-on-surface-variant", "hover:bg-white/10"];
+    return ["bg-primary/5", "border-primary/20", "text-primary", "hover:bg-primary/15"];
+  }
+  document.querySelectorAll(".quick-prio").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      quickPriority = btn.dataset.quickPriority;
+      document.querySelectorAll(".quick-prio").forEach(function (b) {
+        var pri = b.dataset.quickPriority;
+        var orig = origClasses(pri);
+        // reset all to original
+        b.classList.remove("bg-primary", "text-on-primary", "border-primary", "shadow-[0_0_14px_rgba(154,211,182,0.35)]",
+          "bg-primary/5", "border-primary/20", "text-primary", "hover:bg-primary/15",
+          "bg-tertiary/5", "border-tertiary/20", "text-tertiary", "hover:bg-tertiary/15",
+          "bg-white/5", "border-white/10", "text-on-surface-variant", "hover:bg-white/10");
+        if (b === btn) {
+          b.classList.add("bg-primary", "text-on-primary", "border-primary", "shadow-[0_0_14px_rgba(154,211,182,0.35)]");
+        } else {
+          orig.forEach(function(c){ b.classList.add(c); });
+        }
+      });
+    });
+  });
+
+  function quickAdd() {
+    var input = document.getElementById("quickAddInput");
+    var name = input.value.trim();
+    if (!name) {
+      input.focus();
+      return;
+    }
+    fetch("/api/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: name,
+        start_time: document.getElementById("quickFrom").value,
+        end_time: document.getElementById("quickTo").value,
+        energy: "Med",
+        priority: quickPriority
+      })
+    }).then(function (res) { return res.json(); }).then(function () {
+      input.value = "";
+      syncQuickSteps();
+      loadTasks();
+      loadTimetable();
+      loadStreak();
+      loadPredictedEnergy();
+    });
+  }
+
+  document.getElementById("quickAddForm").addEventListener("submit", function (e) { e.preventDefault(); quickAdd(); });
+  document.getElementById("fabAdd").addEventListener("click", function () {
+    var input = document.getElementById("quickAddInput");
+    if (!input.value.trim()) {
+      input.focus();
+      input.scrollIntoView({ behavior: "smooth", block: "center" });
+    } else {
+      quickAdd();
+    }
+  });
+
+  /* ========== CLEAR ALL DATA ========== */
+  function clearAllData() {
+    var btn = document.getElementById("clearAllBtn");
+    var originalHtml = btn.innerHTML;
+    if (!confirm("Clear ALL data? This will delete all tasks, focus sessions, quiz history, and plans. Cannot be undone.")) return;
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="material-symbols-outlined animate-spin" style="font-variation-settings: \'FILL\' 1;">progress_activity</span> Clearing...';
+
+    // Delete all tasks
+    fetch("/api/tasks").then(function(r){ return r.json(); }).then(function(data){
+      var tasks = data.tasks || [];
+      var deletePromises = tasks.map(function(t){ return fetch("/api/tasks/" + t.id, {method:"DELETE"}); });
+      Promise.all(deletePromises).then(function(){
+        // Clear focus sessions
+        fetch("/api/focus/record", {method:"DELETE"}).catch(function(){});
+        // Clear quiz history
+        fetch("/api/quiz/history", {method:"DELETE"}).catch(function(){});
+        // Clear syllabus plans
+        fetch("/api/syllabus/plans").then(function(r){ return r.json(); }).then(function(data){
+          var plans = data.plans || [];
+          var deletePlanPromises = plans.map(function(p){ return fetch("/api/syllabus/" + p.id, {method:"DELETE"}); });
+          Promise.all(deletePlanPromises).then(function(){
+            // Reset streak
+            fetch("/api/streak", {method:"DELETE"}).catch(function(){});
+            
+            // Reload all
+            if (typeof loadTasks === "function") loadTasks();
+            if (typeof loadTimetable === "function") loadTimetable();
+            if (typeof loadStreak === "function") loadStreak();
+            if (typeof loadPredictedEnergy === "function") loadPredictedEnergy();
+            if (typeof loadCurrentFocus === "function") loadCurrentFocus();
+            if (typeof checkMissed === "function") checkMissed();
+            if (typeof loadStats === "function") loadStats();
+            if (typeof loadPlans === "function") loadPlans();
+
+            btn.disabled = false;
+            btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">delete_sweep</span><span>Clear All</span>';
+            
+            var toast = document.getElementById("healToast");
+            if (toast) {
+              document.getElementById("healToastText").textContent = "All data cleared! Fresh start.";
+              toast.classList.remove("hidden");
+              setTimeout(function(){ toast.classList.add("hidden"); }, 4000);
+            }
+          });
+        });
+      });
+    });
+  }
+
+  document.getElementById("clearAllBtn").addEventListener("click", clearAllData);
+});
+</script>
+
+<!-- ===== Edit Task Modal ===== -->
+<div id="editModal" class="hidden fixed inset-0 z-[100] items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeEditModal()"></div>
+  <div class="relative glass-strong rounded-3xl p-6 w-full max-w-md shadow-2xl border border-white/10">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="text-xl font-bold flex items-center gap-2">
+        <span class="material-symbols-outlined text-tertiary" style="font-variation-settings: 'FILL' 1;">edit_square</span>
+        Edit Task
+      </h3>
+      <button onclick="closeEditModal()" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-white/10 hover:text-on-surface transition-all">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="flex flex-col gap-4">
+      <div>
+        <label class="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1 block">Task Name</label>
+        <input id="editName" class="w-full input-glass text-on-surface rounded-xl px-4 py-3" placeholder="Task name">
+      </div>
+      <div>
+        <label class="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1 block">Date</label>
+        <input id="editDate" type="date" class="w-full input-glass text-on-surface rounded-xl px-4 py-3">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1 block">Start</label>
+          <input id="editStart" type="time" class="w-full input-glass text-on-surface rounded-xl px-4 py-3">
+        </div>
+        <div>
+          <label class="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1 block">End</label>
+          <input id="editEnd" type="time" class="w-full input-glass text-on-surface rounded-xl px-4 py-3">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1 block">Energy</label>
+          <select id="editEnergy" class="w-full input-glass text-on-surface rounded-xl px-4 py-3 cursor-pointer">
+            <option class="bg-surface" value="High">High</option>
+            <option class="bg-surface" value="Med">Med</option>
+            <option class="bg-surface" value="Low">Low</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1 block">Type</label>
+          <select id="editPriority" class="w-full input-glass text-on-surface rounded-xl px-4 py-3 cursor-pointer">
+            <option class="bg-surface" value="P1">🔴 Power (P1)</option>
+            <option class="bg-surface" value="P2">🟡 Focus (P2)</option>
+            <option class="bg-surface" value="P3">🟢 Quick Win (P3)</option>
+            <option class="bg-surface" value="P4">🔵 Break (P4)</option>
+            <option class="bg-surface" value="P5">⚪ Unproductive (P5)</option>
+          </select>
+        </div>
+      </div>
+      <button onclick="saveEdit()" class="synora-gradient text-on-primary text-sm font-bold rounded-xl py-3 mt-1 flex items-center justify-center gap-2 hover:opacity-90 hover:scale-[1.01] active:scale-95 transition-all shadow-[0_0_20px_rgba(76,215,246,0.25)]">
+        <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">save</span>
+        Save Changes
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== Energy Check-in Modal ==================== -->
+<div id="checkinModal" class="hidden fixed inset-0 z-[120] flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+  <div class="relative w-full max-w-md glass-strong rounded-3xl p-6 shadow-2xl border border-white/10 overflow-hidden">
+    <div class="absolute -top-20 -right-20 w-48 h-48 bg-tertiary/10 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-24 -left-20 w-48 h-48 bg-primary/10 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="relative z-10">
+      <div class="flex items-center justify-between mb-1">
+        <h3 class="text-xl font-bold flex items-center gap-2">
+          <span class="material-symbols-outlined text-tertiary" style="font-variation-settings: 'FILL' 1;">neurology</span>
+          Energy Check-in
+        </h3>
+        <button id="checkinCloseBtn" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-white/10 hover:text-on-surface transition-all">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <p class="text-sm text-on-surface-variant mb-1">Hello {{ session.get('username') or 'friend' }}, how are you feeling right now?</p>
+      <p class="text-[11px] text-on-surface-variant/70 mb-5">30 seconds once in a while — every check-in teaches Synora your personal energy rhythm so it can schedule your hardest work at the hours when you're actually strong.</p>
+
+      <div id="checkinOptions" class="grid grid-cols-3 gap-2 mb-5">
+        <button type="button" data-energy="Low Energy" class="checkin-option px-2 py-4 rounded-xl border border-white/10 text-on-surface-variant text-xs font-semibold transition-all flex flex-col items-center gap-1.5 hover:border-white/25 hover:bg-white/5 cursor-pointer">
+          <span class="text-2xl">🌱</span> Low Energy
+        </button>
+        <button type="button" data-energy="Active" class="checkin-option px-2 py-4 rounded-xl border border-primary/30 text-on-surface text-xs font-semibold transition-all flex flex-col items-center gap-1.5 bg-primary/10 hover:border-primary/60 hover:bg-primary/15 cursor-pointer">
+          <span class="text-2xl">⚡</span> Active
+        </button>
+        <button type="button" data-energy="Peak Focus" class="checkin-option px-2 py-4 rounded-xl border border-white/10 text-on-surface-variant text-xs font-semibold transition-all flex flex-col items-center gap-1.5 hover:border-white/25 hover:bg-white/5 cursor-pointer">
+          <span class="text-2xl">🔥</span> Peak Focus
+        </button>
+      </div>
+
+      <div id="checkinStatus" class="flex items-center gap-2 text-[11px] text-on-surface-variant/70">
+        <span class="material-symbols-outlined text-[16px]">insights</span>
+        <span id="checkinStatusText">Learning your rhythm…</span>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

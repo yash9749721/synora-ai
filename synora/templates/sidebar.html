@@ -1,0 +1,491 @@
+{#
+  Synora — Global Sidebar Component.
+  Expected context: active_page (string), session.username
+  Includes: navigation, "Fix My Day" CTA, mobile command bar, global JS (dark mode + healing).
+#}
+{% set nav_items = [
+  ("dashboard", "Dashboard", "dashboard"),
+  ("calendar", "Calendar", "calendar_month"),
+  ("tasks", "Tasks", "assignment"),
+  ("quiz", "AI Quiz", "quiz"),
+  ("planner", "Planner", "auto_stories"),
+  ("focus", "Focus Mode", "target"),
+  ("community", "Community", "forum"),
+  ("settings", "Settings", "settings")
+] %}
+
+<!-- ==================== Desktop Sidebar ==================== -->
+<nav class="hidden md:flex flex-col h-screen w-64 fixed left-0 top-0 bg-surface-container-lowest/95 backdrop-blur-xl border-r border-white/5 shadow-lg shadow-black/20 z-50">
+  <!-- Header -->
+  <div class="px-5 py-6">
+    <a href="/dashboard" class="flex items-center mb-6 hover:opacity-85 transition-opacity">
+      <img src="/static/logo.png" alt="Synora AI Logo" class="h-9 w-auto object-contain">
+    </a>
+    <!-- Global CTA: Fix My Day -->
+    <button id="fixMyDayBtn" class="w-full synora-gradient text-on-primary font-label-md text-label-md rounded-xl py-3 px-4 flex items-center justify-center gap-2 hover:opacity-90 hover:scale-[1.02] active:scale-95 transition-all shadow-[0_0_20px_rgba(76,215,246,0.25)] disabled:opacity-60 disabled:cursor-wait">
+      <span class="material-symbols-outlined fix-spinner hidden" style="font-variation-settings: 'FILL' 1;">progress_activity</span>
+      <span class="material-symbols-outlined fix-icon" style="font-variation-settings: 'FILL' 1;">auto_fix_high</span>
+      <span class="fix-label">Fix My Day</span>
+    </button>
+  </div>
+
+  <!-- Main Navigation -->
+  <ul class="flex-1 flex flex-col gap-1 overflow-y-auto px-2">
+    {% for key, label, icon in nav_items %}
+    <li>
+      <a href="/{{ key }}" class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300
+        {% if active_page == key %}
+          bg-primary-container text-on-primary-container shadow-[0_0_18px_rgba(41,95,72,0.4)]
+        {% else %}
+          text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface
+        {% endif %}">
+        <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' {{ 1 if active_page == key else 0 }};">{{ icon }}</span>
+        <span>{{ label }}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+
+  <!-- Footer -->
+  <div class="mt-auto px-3 pb-5 space-y-3 border-t border-white/5 pt-4">
+    <div class="flex items-center justify-between px-1 pt-1">
+      <button onclick="window.location.href='/profile'" class="flex items-center gap-2 text-left hover:opacity-80 transition-opacity">
+        <span class="w-8 h-8 rounded-full synora-gradient flex items-center justify-center text-on-primary text-sm font-bold shrink-0">
+          {{ (session.username or 'S')[:1]|upper }}
+        </span>
+        <span class="text-on-surface-variant text-sm font-semibold max-w-[120px] truncate hover:text-on-surface transition-colors">{{ session.username or 'Guest' }}</span>
+      </button>
+      <div class="flex gap-1">
+        <a href="/profile" title="Profile" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-white/5 transition-all">
+          <span class="material-symbols-outlined text-[18px]">person</span>
+        </a>
+        <a href="/logout" title="Log out" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-white/5 transition-all">
+          <span class="material-symbols-outlined text-[18px]">logout</span>
+        </a>
+      </div>
+    </div>
+    <div class="flex items-center justify-between px-2">
+      <span class="flex items-center gap-2 text-on-surface-variant text-sm font-semibold">
+        <span class="material-symbols-outlined text-[18px]" data-theme-icon>dark_mode</span>
+        <span data-theme-label>Dark Mode</span>
+      </span>
+      <button role="switch" aria-checked="true" data-theme-toggle-btn title="Switch to light mode" class="relative w-11 h-6 rounded-full bg-surface-container-highest border border-white/10 transition-colors" style="--toggle-on:#295f48">
+        <span class="absolute top-[2px] left-[2px] w-5 h-5 rounded-full bg-primary shadow transition-transform duration-300"></span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ==================== Mobile Bottom Navigation (5 tabs + More) ==================== -->
+{% set mobile_primary = ["dashboard", "calendar", "tasks", "focus"] %}
+{% set mobile_short = {"dashboard": "Home", "calendar": "Calendar", "tasks": "Tasks", "focus": "Focus"} %}
+{% set mobile_more_active = active_page not in mobile_primary %}
+<nav id="synoraMobileNav" class="md:hidden fixed bottom-0 inset-x-0 z-50 bg-surface-container-lowest/95 backdrop-blur-2xl border-t border-white/10 shadow-[0_-8px_30px_rgba(0,0,0,0.35)]" aria-label="Main navigation">
+  <div class="grid grid-cols-5 items-stretch px-1 pt-1.5" style="padding-bottom: calc(0.375rem + env(safe-area-inset-bottom));">
+    {% for key, label, icon in nav_items if key in mobile_primary %}
+    <a href="/{{ key }}" {% if active_page == key %}aria-current="page"{% endif %}
+       class="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl py-1 transition-colors active:scale-95
+       {% if active_page == key %}text-primary{% else %}text-on-surface-variant{% endif %}">
+      <span class="flex h-7 w-11 items-center justify-center rounded-full transition-all
+        {% if active_page == key %}bg-primary/10{% endif %}">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' {{ 1 if active_page == key else 0 }};">{{ icon }}</span>
+      </span>
+      <span class="w-full truncate text-center text-[11px] font-semibold leading-none">{{ mobile_short.get(key, label) }}</span>
+    </a>
+    {% endfor %}
+
+    <button type="button" id="mobileMoreBtn" aria-expanded="false" aria-controls="mobileMoreSheet" aria-label="More options"
+      class="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl py-1 transition-colors active:scale-95
+      {% if mobile_more_active %}text-primary{% else %}text-on-surface-variant{% endif %}">
+      <span class="flex h-7 w-11 items-center justify-center rounded-full transition-all
+        {% if mobile_more_active %}bg-primary/10{% endif %}">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' {{ 1 if mobile_more_active else 0 }};">grid_view</span>
+      </span>
+      <span class="w-full truncate text-center text-[11px] font-semibold leading-none">More</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ==================== Mobile "More" Sheet ==================== -->
+<div id="mobileMoreSheet" class="md:hidden fixed inset-0 z-[60] hidden" aria-hidden="true">
+  <div id="mobileMoreBackdrop" class="absolute inset-0 bg-black/60 backdrop-blur-sm opacity-0 transition-opacity duration-300"></div>
+  <div id="mobileMorePanel" role="dialog" aria-modal="true" aria-label="More navigation"
+       class="absolute bottom-0 inset-x-0 translate-y-full bg-surface-container-lowest/95 backdrop-blur-2xl border-t border-white/10 rounded-t-3xl shadow-[0_-12px_40px_rgba(0,0,0,0.5)] transition-transform duration-300 ease-out">
+    <div class="mx-auto mt-2 h-1 w-10 rounded-full bg-white/20"></div>
+    <div class="px-4 pt-3" style="padding-bottom: calc(1rem + env(safe-area-inset-bottom));">
+      <div class="flex items-center justify-between gap-3 pb-4">
+        <a href="/profile" class="flex min-w-0 items-center gap-3">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full synora-gradient font-bold text-on-primary">
+            {{ (session.username or 'S')[:1]|upper }}
+          </span>
+          <span class="min-w-0">
+            <span class="block truncate text-sm font-semibold">{{ session.username or 'Guest' }}</span>
+            <span class="block text-[11px] text-on-surface-variant">View profile</span>
+          </span>
+        </a>
+        <button type="button" id="mobileMoreClose" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant transition-all hover:bg-white/10 hover:text-on-surface" aria-label="Close menu">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        {% for key, label, icon in nav_items if key not in mobile_primary %}
+        <a href="/{{ key }}" {% if active_page == key %}aria-current="page"{% endif %}
+           class="flex min-w-0 items-center gap-2 rounded-2xl border px-2.5 py-3 transition-all active:scale-[0.98]
+           {% if active_page == key %}border-primary/30 bg-primary/10 text-primary{% else %}border-white/10 bg-white/[0.03] text-on-surface-variant{% endif %}">
+          <span class="material-symbols-outlined shrink-0 text-[20px]" style="font-variation-settings: 'FILL' {{ 1 if active_page == key else 0 }};">{{ icon }}</span>
+          <span class="truncate text-[12px] font-semibold">{{ label }}</span>
+        </a>
+        {% endfor %}
+      </div>
+
+      <button type="button" id="fixMyDayMobile" class="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl synora-gradient py-3 text-sm font-semibold text-on-primary shadow-[0_0_20px_rgba(76,215,246,0.2)] transition-all active:scale-[0.98]">
+        <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">auto_fix_high</span>
+        Fix My Day
+      </button>
+
+      <div class="mt-2 grid grid-cols-2 gap-2">
+        <button type="button" id="mobileThemeBtn" class="flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-3 text-[13px] font-semibold text-on-surface-variant transition-colors hover:text-on-surface">
+          <span class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[20px]" id="mobileThemeIcon">dark_mode</span>
+            <span id="mobileThemeLabel">Dark</span>
+          </span>
+          <span class="relative inline-flex h-5 w-9 shrink-0 rounded-full border border-white/10 bg-surface-container-highest">
+            <span id="mobileThemeKnob" class="absolute left-[2px] top-[2px] h-4 w-4 rounded-full bg-primary shadow transition-transform duration-300"></span>
+          </span>
+        </button>
+        <a href="/logout" class="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-3 text-[13px] font-semibold text-on-surface-variant transition-colors hover:text-error">
+          <span class="material-symbols-outlined text-[20px]">logout</span>
+          Log out
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile-only layout polish. Desktop (>= 768px) is untouched. -->
+<style>
+  @media (max-width: 767px) {
+    /* Never allow the app shell to scroll sideways on phones */
+    body:has(#synoraMobileNav) { overflow-x: clip; }
+    /* Reserve room for the fixed bottom bar + iOS home indicator */
+    body:has(#synoraMobileNav) main { padding-bottom: calc(6.75rem + env(safe-area-inset-bottom)) !important; }
+    /* Sticky top bars get a little more room on small screens */
+    body:has(#synoraMobileNav) header.sticky.top-0 { padding-left: 1rem; padding-right: 1rem; }
+    /* Theme switching now lives in the More sheet, so drop the floating button here */
+    body:has(#synoraMobileNav) .theme-fab { display: none; }
+    /* Floating controls must sit above the fixed bar, not under it */
+    body:has(#synoraMobileNav) #fabAdd { bottom: calc(5.25rem + env(safe-area-inset-bottom)) !important; }
+    body:has(#synoraMobileNav) #quizNextBar { bottom: calc(5.25rem + env(safe-area-inset-bottom)) !important; }
+  }
+  @media (max-width: 359px) {
+    body:has(#synoraMobileNav) main { padding-left: 0.75rem; padding-right: 0.75rem; }
+  }
+  #mobileMoreSheet.is-open #mobileMoreBackdrop { opacity: 1; }
+  #mobileMoreSheet.is-open #mobileMorePanel { transform: translateY(0); }
+</style>
+
+<script>
+(function () {
+  var sheet = document.getElementById("mobileMoreSheet");
+  var panel = document.getElementById("mobileMorePanel");
+  var backdrop = document.getElementById("mobileMoreBackdrop");
+  var openBtn = document.getElementById("mobileMoreBtn");
+  if (!sheet || !panel || !backdrop || !openBtn) return;
+
+  var closeBtn = document.getElementById("mobileMoreClose");
+  var hideTimer = null;
+  var isOpen = false;
+
+  function open() {
+    if (isOpen) return;
+    isOpen = true;
+    clearTimeout(hideTimer);
+    sheet.classList.remove("hidden");
+    sheet.setAttribute("aria-hidden", "false");
+    openBtn.setAttribute("aria-expanded", "true");
+    document.body.style.overflow = "hidden";
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        sheet.classList.add("is-open");
+      });
+    });
+  }
+
+  function close() {
+    if (!isOpen) return;
+    isOpen = false;
+    sheet.classList.remove("is-open");
+    sheet.setAttribute("aria-hidden", "true");
+    openBtn.setAttribute("aria-expanded", "false");
+    document.body.style.overflow = "";
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(function () {
+      if (!isOpen) sheet.classList.add("hidden");
+    }, 320);
+  }
+
+  window.SynoraMobileMenu = { open: open, close: close };
+
+  openBtn.addEventListener("click", function () {
+    if (isOpen) close(); else open();
+  });
+  if (closeBtn) closeBtn.addEventListener("click", close);
+  backdrop.addEventListener("click", close);
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && isOpen) close();
+  });
+
+  /* Never leave the sheet (or a locked body) behind on bfcache restore. */
+  window.addEventListener("pageshow", function (e) {
+    if (e.persisted) {
+      isOpen = false;
+      sheet.classList.add("hidden");
+      sheet.classList.remove("is-open");
+      openBtn.setAttribute("aria-expanded", "false");
+      document.body.style.overflow = "";
+    }
+  });
+  window.addEventListener("resize", function () {
+    if (window.innerWidth >= 768 && isOpen) close();
+  });
+
+  /* Theme row inside the More sheet (kept separate so it works without
+     relying on the desktop switch markup). */
+  var themeBtn = document.getElementById("mobileThemeBtn");
+  var themeIcon = document.getElementById("mobileThemeIcon");
+  var themeLabel = document.getElementById("mobileThemeLabel");
+  var themeKnob = document.getElementById("mobileThemeKnob");
+
+  function paintTheme() {
+    var dark = document.documentElement.classList.contains("dark");
+    if (themeIcon) themeIcon.textContent = dark ? "light_mode" : "dark_mode";
+    if (themeLabel) themeLabel.textContent = dark ? "Dark" : "Light";
+    if (themeKnob) themeKnob.style.transform = dark ? "translateX(16px)" : "translateX(0)";
+  }
+
+  paintTheme();
+  document.addEventListener("synora:themechange", paintTheme);
+  if (themeBtn) {
+    themeBtn.addEventListener("click", function () {
+      if (window.SynoraTheme) window.SynoraTheme.toggle();
+    });
+  }
+})();
+</script>
+
+<!-- ==================== Fix My Day Modal ==================== -->
+<div id="fixModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4">
+  <div id="fixBackdrop" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+  <div class="relative w-full max-w-md glass-strong rounded-3xl p-6 shadow-2xl border border-white/10 overflow-hidden">
+    <div class="absolute -top-20 -right-20 w-48 h-48 bg-tertiary/10 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-24 -left-20 w-48 h-48 bg-primary/10 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="relative z-10">
+      <div class="flex items-center justify-between mb-1">
+        <h3 class="text-xl font-bold flex items-center gap-2">
+          <span class="material-symbols-outlined text-tertiary" style="font-variation-settings: 'FILL' 1;">auto_fix_high</span>
+          Fix My Day
+        </h3>
+        <button id="fixCloseBtn" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-white/10 hover:text-on-surface transition-all">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <p class="text-sm text-on-surface-variant mb-5">Tell Synora the truth — how much time slipped away, and how you're feeling. The AI will rebuild the most productive rest of your day.</p>
+
+      <!-- Step 1: Current Energy -->
+      <p class="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-2">1 · Current Energy Level</p>
+      <div id="fixEnergyOptions" class="grid grid-cols-3 gap-2 mb-5">
+        <button type="button" data-energy="Low Energy" class="fix-energy px-2 py-2.5 rounded-xl border border-white/10 text-on-surface-variant text-xs font-semibold transition-all flex flex-col items-center gap-1 hover:border-white/25 hover:bg-white/5">
+          <span class="text-lg">🌱</span> Low
+        </button>
+        <button type="button" data-energy="Active" class="fix-energy px-2 py-2.5 rounded-xl border border-white/10 text-on-surface-variant text-xs font-semibold transition-all flex flex-col items-center gap-1 hover:border-white/25 hover:bg-white/5">
+          <span class="text-lg">⚡</span> Active
+        </button>
+        <button type="button" data-energy="Peak Focus" class="fix-energy px-2 py-2.5 rounded-xl border border-white/10 text-on-surface-variant text-xs font-semibold transition-all flex flex-col items-center gap-1 hover:border-white/25 hover:bg-white/5">
+          <span class="text-lg">🔥</span> Peak
+        </button>
+      </div>
+
+      <!-- Step 2: Wasted Time -->
+      <p class="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-2">2 · Time wasted today?</p>
+      <div id="wasteChips" class="grid grid-cols-3 gap-2 mb-2">
+        <button type="button" data-minutes="15" class="waste-chip px-2 py-2 rounded-xl border border-white/10 text-on-surface-variant text-xs font-semibold transition-all hover:border-white/25 hover:bg-white/5">15 min</button>
+        <button type="button" data-minutes="30" class="waste-chip px-2 py-2 rounded-xl border border-white/10 text-on-surface-variant text-xs font-semibold transition-all hover:border-white/25 hover:bg-white/5">30 min</button>
+        <button type="button" data-minutes="60" class="waste-chip px-2 py-2 rounded-xl border border-white/10 text-on-surface-variant text-xs font-semibold transition-all hover:border-white/25 hover:bg-white/5">1 hour</button>
+        <button type="button" data-minutes="120" class="waste-chip px-2 py-2 rounded-xl border border-white/10 text-on-surface-variant text-xs font-semibold transition-all hover:border-white/25 hover:bg-white/5">2 hours</button>
+        <button type="button" data-minutes="180" class="waste-chip px-2 py-2 rounded-xl border border-white/10 text-on-surface-variant text-xs font-semibold transition-all hover:border-white/25 hover:bg-white/5">3 hours</button>
+        <button type="button" data-minutes="300" class="waste-chip px-2 py-2 rounded-xl border border-white/10 text-on-surface-variant text-xs font-semibold transition-all hover:border-white/25 hover:bg-white/5">5 hours</button>
+      </div>
+      <div class="flex items-center gap-2 mb-5">
+        <input id="wasteCustom" type="number" min="0" max="600" placeholder="or type minutes..." class="w-full bg-surface-container-low border border-white/5 rounded-xl px-3 py-2.5 text-sm text-on-surface focus:outline-none focus:border-tertiary focus:ring-1 focus:ring-tertiary/50 transition-all placeholder:text-on-surface-variant/50">
+      </div>
+
+      <!-- Action -->
+      <button id="fixHealBtn" class="w-full synora-gradient text-on-primary text-sm font-bold rounded-xl py-3 flex items-center justify-center gap-2 hover:opacity-90 hover:scale-[1.01] active:scale-95 transition-all disabled:opacity-60 disabled:cursor-wait shadow-[0_0_20px_rgba(76,215,246,0.25)]">
+        <span class="material-symbols-outlined fix-spinner hidden" style="font-variation-settings: 'FILL' 1;">progress_activity</span>
+        <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">auto_fix_high</span>
+        <span class="fix-label">Heal My Day</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Heal Toast -->
+<div id="healToast" class="hidden fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-[110] max-w-sm w-[calc(100%-2rem)] p-4 rounded-2xl border border-tertiary/30 bg-surface-container-low/95 backdrop-blur-xl shadow-[0_0_30px_rgba(76,215,246,0.15)]">
+  <div class="flex items-start gap-3">
+    <span class="material-symbols-outlined text-tertiary shrink-0 mt-0.5" style="font-variation-settings: 'FILL' 1;">auto_fix_high</span>
+    <p id="healToastText" class="text-sm text-on-surface leading-relaxed"></p>
+  </div>
+</div>
+
+<!-- ==================== Global JavaScript ==================== -->
+<script>
+(function () {
+  /* Theme handling lives in head.html (window.SynoraTheme) so every
+     toggle on every page stays in sync. */
+
+  document.addEventListener("DOMContentLoaded", function () {
+    /* ---------- Fix My Day (AI healing modal) ---------- */
+    var fixBtn = document.getElementById("fixMyDayBtn");
+    var fixModal = document.getElementById("fixModal");
+    if (fixBtn && fixModal) {
+      var fixEnergy = "Active";
+      var wasteMinutes = 0;
+
+      function openFixModal() {
+        fixModal.classList.remove("hidden");
+        fetch("/api/energy").then(function (r) { return r.json(); }).then(function (d) {
+          paintFixEnergy(d.current_energy || "Active");
+        }).catch(function () { paintFixEnergy("Active"); });
+      }
+      function closeFixModal() {
+        fixModal.classList.add("hidden");
+      }
+      function paintFixEnergy(level) {
+        fixEnergy = level;
+        document.querySelectorAll(".fix-energy").forEach(function (b) {
+          var on = b.dataset.energy === level;
+          b.classList.toggle("bg-primary", on);
+          b.classList.toggle("text-on-primary", on);
+          b.classList.toggle("border-primary", on);
+          b.classList.toggle("shadow-[0_0_14px_rgba(154,211,182,0.35)]", on);
+          b.classList.toggle("border-white/10", !on);
+          b.classList.toggle("text-on-surface-variant", !on);
+        });
+      }
+      function paintWaste(minutes) {
+        wasteMinutes = minutes;
+        document.querySelectorAll(".waste-chip").forEach(function (c) {
+          var on = Number(c.dataset.minutes) === minutes;
+          c.classList.toggle("bg-tertiary", on);
+          c.classList.toggle("text-on-tertiary", on);
+          c.classList.toggle("border-tertiary", on);
+          c.classList.toggle("shadow-[0_0_14px_rgba(76,215,246,0.35)]", on);
+          c.classList.toggle("border-white/10", !on);
+          c.classList.toggle("text-on-surface-variant", !on);
+        });
+      }
+
+      fixBtn.addEventListener("click", openFixModal);
+
+      /* Same action from the mobile "More" sheet */
+      var fixBtnMobile = document.getElementById("fixMyDayMobile");
+      if (fixBtnMobile) {
+        fixBtnMobile.addEventListener("click", function () {
+          if (window.SynoraMobileMenu) window.SynoraMobileMenu.close();
+          openFixModal();
+        });
+      }
+
+      document.getElementById("fixCloseBtn").addEventListener("click", closeFixModal);
+      document.getElementById("fixBackdrop").addEventListener("click", closeFixModal);
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && !fixModal.classList.contains("hidden")) closeFixModal();
+      });
+
+      document.querySelectorAll(".fix-energy").forEach(function (b) {
+        b.addEventListener("click", function () { paintFixEnergy(b.dataset.energy); });
+      });
+      document.querySelectorAll(".waste-chip").forEach(function (c) {
+        c.addEventListener("click", function () {
+          document.getElementById("wasteCustom").value = "";
+          paintWaste(Number(c.dataset.minutes));
+        });
+      });
+      var wasteCustom = document.getElementById("wasteCustom");
+      wasteCustom.addEventListener("input", function () {
+        paintWaste(Number(wasteCustom.value) || 0);
+      });
+
+      document.getElementById("fixHealBtn").addEventListener("click", function () {
+        var btn = this;
+        var spinner = btn.querySelector(".fix-spinner");
+        var label = btn.querySelector(".fix-label");
+        btn.disabled = true;
+        spinner.classList.remove("hidden");
+        label.textContent = "Healing...";
+        closeFixModal();
+
+        /* Capture CURRENT task cards (old times) before API call */
+        var oldTasks = [];
+        var list = document.getElementById("taskList");
+        if (list) {
+          var cards = Array.prototype.slice.call(list.children).filter(function(c){ return c.tagName === "DIV"; });
+          cards.forEach(function(card) {
+            var nameEl = card.querySelector("h4");
+            var timeEl = card.querySelector(".task-time");
+            var priorityEl = card.querySelector(".priority-badge");
+            if (nameEl) {
+              oldTasks.push({
+                name: nameEl.textContent.trim(),
+                oldTime: timeEl ? timeEl.textContent.trim() : "",
+                priority: priorityEl ? priorityEl.textContent.trim() : ""
+              });
+            }
+          });
+        }
+
+        fetch("/api/reschedule", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ current_energy: fixEnergy, wasted_minutes: wasteMinutes })
+        }).then(function (res) { return res.json(); }).then(function (data) {
+          /* Taunt lands on the dashboard welcome tip */
+          var tip = document.getElementById("welcomeTip");
+          if (tip) {
+            if (data.taunt) {
+              tip.textContent = data.taunt;
+              tip.classList.add("italic", "text-tertiary", "font-semibold");
+            }
+            var toast = document.getElementById("healToast");
+            document.getElementById("healToastText").textContent = data.message || "Schedule healed!";
+            toast.classList.remove("hidden");
+            setTimeout(function () { toast.classList.add("hidden"); }, 5000);
+            /* Animated task re-arrange: pass oldTasks + new schedule + cuts + dropped */
+            if (typeof animateHeal === "function") {
+              animateHeal(data.cuts || [], data.schedule || [], oldTasks, data.dropped || [], function () {
+                if (typeof loadTasks === "function") loadTasks();
+                if (typeof loadTimetable === "function") loadTimetable();
+                if (typeof loadPredictedEnergy === "function") loadPredictedEnergy();
+              });
+            } else if (typeof loadTasks === "function") {
+              loadTasks();
+              if (typeof loadTimetable === "function") loadTimetable();
+            }
+          } else {
+            window.location.href = "/dashboard";
+          }
+        }).catch(function () {
+          window.location.href = "/dashboard";
+        }).finally(function () {
+          btn.disabled = false;
+          spinner.classList.add("hidden");
+          label.textContent = "Heal My Day";
+        });
+      });
+    }
+  });
+})();
+</script>
